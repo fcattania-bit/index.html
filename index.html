@@ -218,7 +218,9 @@
         obtenerAlertasActivas: () => llamar("obtenerAlertasActivas"),
         desactivarAlerta: (idAlerta) => llamar("desactivarAlerta", { idAlerta }),
         procesarConsultaGemini: (textoEscuchado, fechaFiltro) => llamar("procesarConsultaGemini", { textoEscuchado, fechaFiltro }),
-        obtenerGeocercas: () => llamar("obtenerGeocercas")
+        obtenerGeocercas: () => llamar("obtenerGeocercas"),
+        editarRadioGeocerca: (geocerca, radio) => llamar("editarRadioGeocerca", { geocerca, radio }),
+        asignarMovilesAGeocerca: (geocerca, moviles) => llamar("asignarMovilesAGeocerca", { geocerca, moviles })
       };
     }
     if (!window.google || !window.google.script) {
@@ -416,7 +418,9 @@
     function esOrdenCompletaAnticipada(frase) {
       const t = String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
       if (t.length < 4) return false;
-      const accionesDirectas = ["aterrizar", "rtb", "retorno a base", "apagar dron", "cerrar dron", "ocultar dron", "despegar", "patrullar", "orbitar", "abrir dron", "activar dron", "cerrar camara", "ocultar camara", "cerrar video", "limpiar mapa", "borrar mapa", "sacar ruta", "cerrar ruta", "ver todos", "toda la flota", "mapa completo", "novedades", "alertas"];
+      // No cortar anticipadamente si está dictando una edición de geocerca con parámetros
+      if (t.includes("editar geocerca") || t.includes("modificar geocerca") || (t.includes("asignar") && t.includes("geocerca"))) return false;
+      const accionesDirectas = ["aterrizar", "rtb", "retorno a base", "apagar dron", "cerrar dron", "ocultar dron", "despegar", "patrullar", "orbitar", "abrir dron", "activar dron", "cerrar camara", "ocultar camara", "cerrar video", "limpiar mapa", "borrar mapa", "sacar ruta", "cerrar ruta", "limpiar geocerca", "borrar geocerca", "ocultar geocerca", "ver todos", "toda la flota", "mapa completo", "novedades", "alertas"];
       if (accionesDirectas.some(cmd => t.includes(cmd))) return true;
       const palabras = t.split(/\s+/).filter(Boolean);
       if (palabras.length >= 2 && buscarMovilEnFlota(t) && !t.endsWith("de") && !t.endsWith("del") && !t.endsWith("el")) return true;
@@ -538,10 +542,23 @@
     function abrirStreetView(lat, lng) { abrirUrlExternaSegura(obtenerUrlStreetView(lat, lng)); }
     function abrirWhatsApp(nombre, lat, lng, vel, estado) { abrirUrlExternaSegura(obtenerUrlWhatsApp(nombre, lat, lng, vel, estado)); }
   
-    function mostrarGeocercasEnMapa(zonas, filtroNombre = "") {
+    function limpiarGeocercasDelMapa(conVoz = true) {
+      if (capaGeocercas) {
+        map.removeLayer(capaGeocercas);
+        capaGeocercas = null;
+      }
+      if (!capaRutaActual) {
+        document.getElementById('ruta-info-panel').style.display = 'none';
+      }
+      if (conVoz) {
+        hablarWilson("Geocercas retiradas del mapa, jefe. El control satelital sigue activo en segundo plano.", true);
+      }
+    }
+
+    function mostrarGeocercasEnMapa(zonas, filtroNombre = "", silencioso = false) {
       if (capaGeocercas) { map.removeLayer(capaGeocercas); capaGeocercas = null; }
       if (!zonas || zonas.length === 0) {
-        hablarWilson("No hay geocercas cargadas en la hoja Geocercas de la planilla, jefe.", true);
+        if (!silencioso) hablarWilson("No hay geocercas cargadas en la hoja Geocercas de la planilla, jefe.", true);
         return;
       }
       let lista = zonas;
@@ -553,19 +570,23 @@
       capaGeocercas = L.featureGroup();
       const panelLeyenda = document.getElementById('ruta-leyenda-dias');
       panelLeyenda.innerHTML = '';
-      lista.forEach(z => {
+      lista.forEach((z, idx) => {
+        const numLabel = z.numero || (idx + 1);
+        const movsTxt = z.moviles ? sanitizar(z.moviles) : 'Toda la flota';
         const circulo = L.circle([z.lat, z.lng], {
           radius: z.radio, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5
-        }).bindPopup('<b>Geocerca: ' + sanitizar(z.nombre) + '</b><br>Radio: ' + z.radio + ' m');
-        circulo.bindTooltip('🛡️ ' + sanitizar(z.nombre) + ' (' + z.radio + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
+        }).bindPopup('<b>#' + numLabel + ' · ' + sanitizar(z.nombre) + '</b><br>Radio: ' + z.radio + ' m<br>Móviles: ' + movsTxt);
+        circulo.bindTooltip('🛡️ #' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
         capaGeocercas.addLayer(circulo);
-        panelLeyenda.innerHTML += `<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>${sanitizar(z.nombre)} (${z.radio} m)</span></div>`;
+        panelLeyenda.innerHTML += `<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#${numLabel} ${sanitizar(z.nombre)} (${z.radio} m)</span></div>`;
       });
       capaGeocercas.addTo(map);
       map.fitBounds(capaGeocercas.getBounds(), { padding: [50, 50] });
       document.getElementById('ruta-titulo-movil').innerText = '🛡️ Geocercas Activas (' + lista.length + ')';
       document.getElementById('ruta-info-panel').style.display = 'flex';
-      hablarWilson("Mostrando " + (lista.length === 1 ? ("la geocerca " + lista[0].nombre) : (lista.length + " geocercas autorizadas")) + " en el mapa, jefe. Podés borrarlas con la cruz o diciendo limpiar mapa.", true);
+      if (!silencioso) {
+        hablarWilson("Mostrando " + (lista.length === 1 ? ("la geocerca " + lista[0].nombre) : (lista.length + " geocercas autorizadas")) + " en el mapa, jefe. Podés ocultarlas diciendo limpiar geocerca.", true);
+      }
     }
   
     function enviarConsultaTexto() {
@@ -584,6 +605,70 @@
       if (fechaEnComando) document.getElementById('input-fecha-filtro').value = fechaEnComando;
   
       const tLow = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+      // ------------------------------------------------------------------
+      // 0. COMANDOS NUEVOS DE GEOCERCAS (LIMPIAR / EDITAR RADIO / MÓVILES)
+      // ------------------------------------------------------------------
+      if (tLow.includes("limpiar geocerca") || tLow.includes("borrar geocerca") || tLow.includes("ocultar geocerca") || tLow.includes("quitar geocerca") || tLow.includes("sacar geocerca")) {
+        limpiarGeocercasDelMapa(true);
+        return;
+      }
+
+      if (tLow.includes("editar geocerca") || tLow.includes("modificar geocerca") || (tLow.includes("asignar") && tLow.includes("geocerca"))) {
+        let cmdGeo = tLow
+          .replace(/\buno\b/g, "1").replace(/\bdos\b/g, "2").replace(/\btres\b/g, "3")
+          .replace(/\bcuatro\b/g, "4").replace(/\bcinco\b/g, "5").replace(/\bseis\b/g, "6")
+          .replace(/\bsiete\b/g, "7").replace(/\bocho\b/g, "8").replace(/\bnueve\b/g, "9")
+          .replace(/\bdiez\b/g, "10").replace(/\bmil\b/g, "1000");
+
+        const matchGeo = cmdGeo.match(/geocerca\s*(\d+)/);
+        const idGeo = matchGeo ? matchGeo[1] : null;
+        const matchesMoviles = [...cmdGeo.matchAll(/movil\s*(\d+)/g)];
+
+        // Caso A: Asignar móviles a una geocerca -> ej: "editar geocerca móvil 4, móvil 2, móvil 3 geocerca 1"
+        if (idGeo && matchesMoviles.length > 0) {
+          const movilesUnicos = [...new Set(matchesMoviles.map(m => "Móvil " + m[1]))];
+          hablarWilson("Asignando " + movilesUnicos.join(", ") + " a geocerca " + idGeo + ", jefe...", true);
+          google.script.run
+            .withSuccessHandler(function(res) {
+              if (res && res.geocercas) {
+                geocercasActuales = res.geocercas;
+                mostrarGeocercasEnMapa(geocercasActuales, "", true);
+              }
+              actualizarFlota();
+              hablarWilson((res && res.mensaje) ? res.mensaje : "Móviles asignados en la planilla oficial, jefe.", true);
+            })
+            .withFailureHandler(function() {
+              hablarWilson("No pude guardar los móviles en la planilla, jefe.", true);
+            })
+            .asignarMovilesAGeocerca(idGeo, movilesUnicos);
+          return;
+        }
+
+        // Caso B: Editar radio de geocerca en metros -> ej: "editar geocerca 4 1000 m"
+        const matchRadio = cmdGeo.match(/geocerca\s*\d+\s*(?:de|a|con|radio)?\s*(\d+)\s*(?:m|mts|metros)?/);
+        if (idGeo && matchRadio) {
+          const nuevoRadio = parseInt(matchRadio[1], 10);
+          hablarWilson("Cambiando radio de geocerca " + idGeo + " a " + nuevoRadio + " metros, jefe...", true);
+          google.script.run
+            .withSuccessHandler(function(res) {
+              if (res && res.geocercas) {
+                geocercasActuales = res.geocercas;
+                mostrarGeocercasEnMapa(geocercasActuales, "", true);
+              }
+              hablarWilson((res && res.mensaje) ? res.mensaje : "Radio actualizado en la planilla oficial, jefe.", true);
+            })
+            .withFailureHandler(function() {
+              hablarWilson("No pude actualizar el radio en la planilla, jefe.", true);
+            })
+            .editarRadioGeocerca(idGeo, nuevoRadio);
+          return;
+        }
+
+        hablarWilson("Decime el número de geocerca y los metros o los móviles a asignar, jefe.", true);
+        return;
+      }
+
       const movilDirecto = buscarMovilEnFlota(texto);
       const pideNovedades = tLow.includes("novedad") || tLow.includes("alerta") || tLow.includes("problema") || tLow.includes("incidente");
   
@@ -601,7 +686,12 @@
         return;
       }
       if (tLow.includes("cerrar camara") || tLow.includes("cerrar video") || tLow.includes("ocultar camara")) { cerrarCamaraMovil(); return; }
-      if (tLow.includes("limpiar mapa") || tLow.includes("borrar mapa") || tLow.includes("sacar ruta") || tLow.includes("cerrar ruta")) { limpiarRutaMapa(); if (capaGeocercas) { map.removeLayer(capaGeocercas); capaGeocercas = null; } hablarWilson("Radar despejado, jefe.", true); return; }
+      if (tLow.includes("limpiar mapa") || tLow.includes("borrar mapa") || tLow.includes("sacar ruta") || tLow.includes("cerrar ruta")) {
+        limpiarRutaMapa();
+        limpiarGeocercasDelMapa(false);
+        hablarWilson("Radar despejado, jefe. El monitoreo sigue activo.", true);
+        return;
+      }
       if (tLow.includes("ver todos") || tLow.includes("toda la flota") || tLow.includes("mapa completo")) {
         const coords = flotaActual.filter(m => m.lat && m.lng).map(m => [parseFloat(String(m.lat).replace(',','.')), parseFloat(String(m.lng).replace(',','.'))]);
         if (coords.length > 0) map.fitBounds(coords, { padding: [40, 40] });
@@ -609,7 +699,7 @@
       }
       if (tLow.includes("resumen") || tLow.includes("reporte") || tLow.includes("estado general")) { forzarReporteWilson(); return; }
       if (!movilDirecto && (tLow.includes("geocerca") || tLow.includes("zona"))) {
-        if (geocercasActuales.length > 0) { mostrarGeocercasEnMapa(geocercasActuales); hablarWilson("Mostrando las geocercas autorizadas en el mapa, jefe.", true); return; }
+        if (geocercasActuales.length > 0) { mostrarGeocercasEnMapa(geocercasActuales); return; }
       }
   
       if (!movilDirecto && (tLow.includes("camion") || tLow.includes("liviano") || tLow.includes("tipo de vehiculo"))) {
@@ -845,7 +935,7 @@
       hablarWilson("Cargando el recorrido del " + nombreMovil + ", jefe...", true);
       google.script.run.withSuccessHandler(puntos => dibujarRutaEnMapa(puntos, nombreMovil)).obtenerRutaMovil(idMovil, fechaSel);
     }
-    function limpiarRutaMapa() { if (capaRutaActual) { map.removeLayer(capaRutaActual); capaRutaActual = null; } document.getElementById('ruta-info-panel').style.display = 'none'; movilRutaActiva = null; }
+    function limpiarRutaMapa() { if (capaRutaActual) { map.removeLayer(capaRutaActual); capaRutaActual = null; } if (!capaGeocercas) { document.getElementById('ruta-info-panel').style.display = 'none'; } movilRutaActiva = null; }
   
     function dibujarRutaEnMapa(puntos, nombreMovil) {
       limpiarRutaMapa();
@@ -876,7 +966,7 @@
       document.getElementById('ruta-info-panel').style.display = 'flex';
       hablarWilson("Recorrido del " + nombreMovil + " trazado en el radar, jefe.", true);
     }
-  
+   
     actualizarFlota();
     verificarAlertasActivas();
     cargarGeocercasIniciales();
