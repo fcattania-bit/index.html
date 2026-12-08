@@ -15,146 +15,107 @@
       --accent-red: #EF4444; --accent-wilson: #8B5CF6; --accent-maps: #2563EB; --accent-wsp: #25D366; --accent-drone: #F59E0B;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-main); height: 100vh; width: 100vw; display: flex; overflow: hidden; }
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-main); height: 100vh; width: 100vw; display: flex; flex-direction: row; overflow: hidden; }
     .mapa-modo-noche { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7); }
-    #sidebar { width: 390px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
-    .header-panel { flex-shrink: 0; padding: 12px 14px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; }
-    .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .title-row h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent-cyan); }
+    #sidebar { width: 340px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
+    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .title-row h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent-cyan); }
     .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
     .wilson-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-wilson); box-shadow: 0 0 6px var(--accent-wilson); animation: pulse 1.5s infinite; }
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
-    .caja-consulta-wilson { display: flex; align-items: center; gap: 5px; }
-    .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.9); border: 1px solid var(--accent-wilson); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.75rem; outline: none; width: 120px; }
+    .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
+    .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.9); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 115px; }
     .caja-consulta-wilson input::placeholder { color: var(--text-muted); }
-    .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; transition: all 0.2s; }
+    .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-enviar-consulta:hover { background: #7C3AED; box-shadow: 0 0 8px var(--accent-wilson); }
-    .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; transition: all 0.2s; }
+    .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
     .btn-mic-wilson.escuchando { background: var(--accent-red); border-color: #FCA5A5; color: #FFFFFF; animation: latidoMic 1s infinite; }
     @keyframes latidoMic { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); } 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-    #wilson-comandos-panel { display: none; background: rgba(139, 92, 246, 0.12); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.7rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    #wilson-comandos-panel { display: none; background: rgba(139, 92, 246, 0.12); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.7rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
     #wilson-comandos-panel.visible { display: flex; }
     .wilson-cmd-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #C4B5FD; border-bottom: 1px solid rgba(139, 92, 246, 0.35); padding-bottom: 4px; }
     .wilson-cmd-lista { display: flex; flex-direction: column; gap: 4px; line-height: 1.35; }
     .wilson-cmd-item b { color: #06B6D4; }
-    #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); color: #FFFFFF; padding: 8px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-    .alerta-icono-campana { display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #FEE2E2; animation: repiqueCampana 1s infinite ease-in-out; }
+    #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); color: #FFFFFF; padding: 7px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
+    .alerta-icono-campana { display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #FEE2E2; animation: repiqueCampana 1s infinite ease-in-out; }
     @keyframes repiqueCampana { 0% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
     .alerta-cuerpo { display: flex; align-items: center; gap: 8px; flex: 1; }
-    .btn-desactivar-alerta { background: #FFFFFF; color: #B91C1C; border: none; font-weight: 800; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.68rem; white-space: nowrap; }
+    .btn-desactivar-alerta { background: #FFFFFF; color: #B91C1C; border: none; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.66rem; white-space: nowrap; }
     .controles-superiores-row { display: flex; gap: 6px; align-items: center; }
-    .fecha-filter-box { flex: 1; display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 8px; }
+    .fecha-filter-box { flex: 1; display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; }
     .fecha-filter-box label { font-size: 0.68rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px; }
-    .fecha-filter-box input[type="date"] { background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700; outline: none; color-scheme: dark; }
-    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 5px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .fecha-filter-box input[type="date"] { background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700; outline: none; color-scheme: dark; }
+    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 4px 9px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
     .btn-toggle-dron-master.activo { background: var(--accent-drone); color: #000; }
-    .drone-command-panel { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-drone); border-radius: 6px; padding: 8px; display: none; flex-direction: column; gap: 6px; }
+    .drone-command-panel { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-drone); border-radius: 6px; padding: 7px; display: none; flex-direction: column; gap: 5px; }
     .drone-command-panel.visible { display: flex; }
-    .drone-command-title { font-size: 0.7rem; font-weight: 800; color: var(--accent-drone); display: flex; align-items: center; justify-content: space-between; text-transform: uppercase; }
+    .drone-command-title { font-size: 0.68rem; font-weight: 800; color: var(--accent-drone); display: flex; align-items: center; justify-content: space-between; text-transform: uppercase; }
     .drone-buttons-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
     .btn-drone-cmd { background-color: var(--bg-card); border: 1px solid var(--accent-drone); color: var(--text-main); padding: 5px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
     .btn-drone-cmd:hover { background-color: var(--accent-drone); color: #000; }
-    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center; }
     .stat-item { background-color: var(--bg-card); padding: 4px 2px; border-radius: 6px; border: 1px solid var(--border-color); }
-    .stat-val { font-size: 0.95rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
-    .stat-lbl { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
-    #lista-moviles { flex: 1 1 auto; overflow-y: auto !important; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-    .card-movil { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .stat-val { font-size: 0.9rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .stat-lbl { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; }
+    #lista-moviles { flex: 1 1 auto; overflow-y: auto !important; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+    .card-movil { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
     .card-movil.selected { border-color: var(--accent-cyan); background-color: #1E293B; }
     .card-top { display: flex; justify-content: space-between; align-items: center; }
-    .movil-nombre { font-weight: 700; font-size: 0.88rem; color: #FFF; }
-    .movil-id { font-size: 0.65rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
-    .movil-badge { font-size: 0.6rem; font-weight: 700; padding: 2px 6px; border-radius: 10px; text-transform: uppercase; }
+    .movil-nombre { font-weight: 700; font-size: 0.85rem; color: #FFF; }
+    .movil-id { font-size: 0.63rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+    .movil-badge { font-size: 0.58rem; font-weight: 700; padding: 2px 6px; border-radius: 10px; text-transform: uppercase; }
     .badge-movimiento { background-color: rgba(16, 185, 129, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
     .badge-detenido { background-color: rgba(156, 163, 175, 0.2); color: var(--text-muted); border: 1px solid var(--border-color); }
-    .card-body { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-muted); flex-wrap: wrap; gap: 6px; }
-    .card-telemetria-extra { display: flex; gap: 8px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; flex-wrap: wrap; }
-    .telemetria-pill { background: rgba(11, 15, 25, 0.6); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(55, 65, 81, 0.8); display: flex; align-items: center; gap: 4px; }
-    .card-vel { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.88rem; color: var(--text-main); }
-    .card-acciones { display: flex; gap: 4px; margin-top: 4px; }
-    .btn-accion { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; border: none; border-radius: 6px; padding: 6px 2px; font-size: 0.65rem; font-weight: 700; text-decoration: none; color: #FFFFFF; cursor: pointer; }
+    .card-body { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--text-muted); flex-wrap: wrap; gap: 5px; }
+    .card-telemetria-extra { display: flex; gap: 6px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; flex-wrap: wrap; }
+    .telemetria-pill { background: rgba(11, 15, 25, 0.6); padding: 2px 5px; border-radius: 4px; border: 1px solid rgba(55, 65, 81, 0.8); display: flex; align-items: center; gap: 3px; }
+    .card-vel { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
+    .card-acciones { display: flex; gap: 4px; margin-top: 3px; }
+    .btn-accion { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; border: none; border-radius: 6px; padding: 5px 2px; font-size: 0.65rem; font-weight: 700; text-decoration: none; color: #FFFFFF; cursor: pointer; }
     .btn-street { background-color: var(--accent-maps); }
     .btn-wsp { background-color: var(--accent-wsp); }
     .btn-ruta { background-color: var(--accent-wilson); }
     .btn-drone { background-color: var(--accent-drone); color: #000; }
     .btn-cam { background-color: var(--accent-red); color: #FFF; }
-    #map { flex: 1; height: 100%; width: 100%; background-color: #0b0f19; position: relative; }
+    #map { flex: 1; height: 100vh; width: 100%; background-color: #0b0f19; position: relative; }
     .custom-movil-label { background: rgba(17, 24, 39, 0.95); border-radius: 6px; padding: 4px 8px; color: #ffffff; font-family: 'Inter', sans-serif; font-size: 11px; white-space: nowrap; text-align: center; user-select: none; cursor: pointer; }
     .neonu-detenido { box-shadow: 0 0 6px rgba(255, 165, 0, 0.7); border: 1.5px solid #ffa500; }
     .neonu-movimiento { box-shadow: 0 0 8px rgba(16, 185, 129, 0.9); border: 1.5px solid var(--accent-green); }
-    .drone-cam-container { position: absolute; bottom: 20px; left: 20px; width: 300px; height: 195px; background-color: var(--bg-panel); border: 2px solid var(--accent-drone); border-radius: 8px; z-index: 1050; overflow: hidden; display: flex; flex-direction: column; }
+    .drone-cam-container { position: absolute; bottom: 20px; left: 20px; width: 280px; height: 185px; background-color: var(--bg-panel); border: 2px solid var(--accent-drone); border-radius: 8px; z-index: 1050; overflow: hidden; display: flex; flex-direction: column; }
     .drone-cam-container.oculto { display: none !important; }
     .drone-cam-header { flex-shrink: 0; background: rgba(245, 158, 11, 0.25); padding: 4px 8px; font-size: 0.65rem; font-weight: 800; color: var(--accent-drone); display: flex; justify-content: space-between; align-items: center; }
     .drone-video-wrapper { position: relative; width: 100%; flex: 1; background: #000; overflow: hidden; }
     .drone-cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; border: none; object-fit: cover; }
-    .movil-cam-container { position: absolute; bottom: 20px; right: 20px; width: 320px; height: 220px; background-color: var(--bg-panel); border: 2px solid var(--accent-red); border-radius: 8px; z-index: 1100; overflow: hidden; display: flex; flex-direction: column; }
+    .movil-cam-container { position: absolute; bottom: 20px; right: 20px; width: 300px; height: 210px; background-color: var(--bg-panel); border: 2px solid var(--accent-red); border-radius: 8px; z-index: 1100; overflow: hidden; display: flex; flex-direction: column; }
     .movil-cam-container.oculto { display: none !important; }
     .movil-cam-header { flex-shrink: 0; background: rgba(239, 68, 68, 0.2); padding: 5px 8px; font-size: 0.68rem; font-weight: 800; color: #F87171; display: flex; justify-content: space-between; align-items: center; }
     .movil-cam-header .btn-cerrar-cam { background: transparent; border: none; color: #FFF; cursor: pointer; font-size: 0.85rem; }
     .movil-cam-video { width: 100%; flex: 1; background: #000; object-fit: cover; }
     .movil-cam-fallback { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1; padding: 12px; text-align: center; background: #0B0F19; color: var(--text-muted); font-size: 0.72rem; }
     .btn-abrir-stream-ext { background: var(--accent-red); color: #FFF; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.72rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    #ruta-info-panel { position: absolute; top: 15px; left: 15px; z-index: 1000; background: rgba(17, 24, 39, 0.92); border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 8px 12px; display: none; flex-direction: column; gap: 6px; max-width: 300px; }
-    .ruta-info-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 800; color: var(--accent-cyan); }
+    #ruta-info-panel { position: absolute; top: 15px; left: 15px; z-index: 1000; background: rgba(17, 24, 39, 0.92); border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 8px 12px; display: none; flex-direction: column; gap: 6px; max-width: 280px; }
+    .ruta-info-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 800; color: var(--accent-cyan); }
     .btn-cerrar-ruta { background: transparent; border: none; color: var(--accent-red); cursor: pointer; font-size: 0.9rem; }
-    .leyenda-dias { display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; }
+    .leyenda-dias { display: flex; flex-direction: column; gap: 4px; font-size: 0.68rem; }
     .item-leyenda-dia { display: flex; align-items: center; gap: 8px; }
     .color-dot-leyenda { width: 10px; height: 10px; border-radius: 50%; }
-    .cloud-badge { font-size: 0.6rem; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent-green); color: var(--accent-green); padding: 2px 6px; border-radius: 10px; font-weight: 700; }
-    @media (max-width: 768px) {
+    .cloud-badge { font-size: 0.58rem; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent-green); color: var(--accent-green); padding: 2px 5px; border-radius: 10px; font-weight: 700; }
+    @media (max-width: 600px) {
       body { flex-direction: column; height: 100dvh; }
       #map { order: 1; height: 50dvh !important; width: 100vw; flex: none; }
-      #sidebar { order: 2; width: 100vw; height: 50dvh !important; border-right: none; border-top: 2px solid var(--accent-cyan); }
+      #sidebar { order: 2; width: 100vw; min-width: 100vw; height: 50dvh !important; border-right: none; border-top: 2px solid var(--accent-cyan); }
       .drone-cam-container { width: 210px; height: 142px; bottom: 8px; left: 8px; }
       .movil-cam-container { width: 190px; height: 130px; bottom: 8px; right: 8px; }
     }
   </style>
 </head>
 <body>
-  <div id="map">
-    <div id="drone-cam-box" class="drone-cam-container oculto">
-      <div class="drone-cam-header">
-        <span><i class="fa-solid fa-video"></i> vivo - dron er9</span>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="font-size: 0.55rem; color: #10B981;"><i class="fa-solid fa-circle"></i> rec</span>
-          <button onclick="cerrarConsolaDron()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-      </div>
-      <div class="drone-video-wrapper">
-        <iframe class="drone-cam-video" src="https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0" frameborder="0" allowfullscreen></iframe>
-      </div>
-    </div>
-
-    <div id="movil-cam-box" class="movil-cam-container oculto">
-      <div class="movil-cam-header">
-        <span id="movil-cam-titulo"><i class="fa-solid fa-video"></i> camara en vivo</span>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="movil-cam-rec-badge" style="font-size: 0.55rem; color: #EF4444;"><i class="fa-solid fa-circle"></i> rec</span>
-          <button class="btn-cerrar-cam" onclick="cerrarCamaraMovil()"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-      </div>
-      <img id="movil-cam-video" class="movil-cam-video" src="" alt="transmision en vivo">
-      <iframe id="movil-cam-iframe" class="movil-cam-video" src="" style="display:none; border:none;" allowfullscreen></iframe>
-      <div id="movil-cam-fallback" class="movil-cam-fallback">
-        <span>El navegador bloqueó el stream HTTP o la cámara no responde.</span>
-        <a id="btn-abrir-stream-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir cámara directa</a>
-      </div>
-    </div>
-
-    <div id="ruta-info-panel">
-      <div class="ruta-info-header">
-        <span id="ruta-titulo-movil">📍 recorrido trazado</span>
-        <button class="btn-cerrar-ruta" onclick="limpiarRutaMapa()"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div id="ruta-leyenda-dias" class="leyenda-dias"></div>
-    </div>
-  </div>
-
   <div id="sidebar">
     <div class="header-panel">
       <div class="title-row">
-        <div style="display:flex; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:center; gap:5px;">
           <h1>sistema er9</h1>
           <span class="cloud-badge" id="estado-nube">V8 LIVE</span>
         </div>
@@ -219,6 +180,45 @@
     </div>
   </div>
 
+  <div id="map">
+    <div id="drone-cam-box" class="drone-cam-container oculto">
+      <div class="drone-cam-header">
+        <span><i class="fa-solid fa-video"></i> vivo - dron er9</span>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 0.55rem; color: #10B981;"><i class="fa-solid fa-circle"></i> rec</span>
+          <button onclick="cerrarConsolaDron()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="drone-video-wrapper">
+        <iframe class="drone-cam-video" src="https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0" frameborder="0" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <div id="movil-cam-box" class="movil-cam-container oculto">
+      <div class="movil-cam-header">
+        <span id="movil-cam-titulo"><i class="fa-solid fa-video"></i> camara en vivo</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span id="movil-cam-rec-badge" style="font-size: 0.55rem; color: #EF4444;"><i class="fa-solid fa-circle"></i> rec</span>
+          <button class="btn-cerrar-cam" onclick="cerrarCamaraMovil()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <img id="movil-cam-video" class="movil-cam-video" src="" alt="transmision en vivo">
+      <iframe id="movil-cam-iframe" class="movil-cam-video" src="" style="display:none; border:none;" allowfullscreen></iframe>
+      <div id="movil-cam-fallback" class="movil-cam-fallback">
+        <span>El navegador bloqueó el stream HTTP o la cámara no responde.</span>
+        <a id="btn-abrir-stream-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir cámara directa</a>
+      </div>
+    </div>
+
+    <div id="ruta-info-panel">
+      <div class="ruta-info-header">
+        <span id="ruta-titulo-movil">📍 recorrido trazado</span>
+        <button class="btn-cerrar-ruta" onclick="limpiarRutaMapa()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="ruta-leyenda-dias" class="leyenda-dias"></div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
@@ -236,7 +236,7 @@
     const capaNoche = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-modo-noche' });
     const capaSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] });
 
-    const map = L.map('map', { zoomControl: false, layers: [capaSatelite], preferCanvas: true }).setView([-26.80, -65.08], 11);
+    const map = L.map('map', { zoomControl: false, layers: [capaSatelite] }).setView([-26.80, -65.08], 11);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.layers({ "🛰️ satelital": capaSatelite, "☀️ dia": capaDia, "🌙 noche": capaNoche }, null, { position: 'topright', collapsed: true }).addTo(map);
 
@@ -245,7 +245,7 @@
     if (sidebarEl) { L.DomEvent.disableClickPropagation(sidebarEl); L.DomEvent.disableScrollPropagation(sidebarEl); }
     if (listaMovilesEl) { L.DomEvent.disableClickPropagation(listaMovilesEl); L.DomEvent.disableScrollPropagation(listaMovilesEl); }
 
-    setTimeout(() => map.invalidateSize(), 400);
+    setTimeout(() => map.invalidateSize(), 300);
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
@@ -640,7 +640,7 @@
       if (coordenadaValidaRegional(m.lat, m.lng)) {
         if (textoPersonalizado !== false) hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", jefe."));
         map.invalidateSize();
-        map.setView([m.lat, m.lng], 17, { animate: false });
+        map.setView([m.lat, m.lng], 17, { animate: true });
       }
     }
 
