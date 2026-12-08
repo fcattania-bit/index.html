@@ -500,7 +500,6 @@
         if (esFinal && textoCapturado) {
           try { rec.stop(); } catch (e) {}
         } else if (textoCapturado) {
-          // Espera 2.2 segundos de silencio tras la última palabra hablada
           timerSilencioVoz = setTimeout(() => {
             try { rec.stop(); } catch (e) {}
           }, 2200);
@@ -807,10 +806,23 @@
       if (!silencioso) hablarWilson("Mostrando " + zonas.length + " geocercas autorizadas desde Supabase, jefe.");
     }
 
+    function normalizarNumerosTexto(str) {
+      const mapaNum = {
+        "uno":"1","una":"1","dos":"2","tres":"3","cuatro":"4","cinco":"5",
+        "seis":"6","siete":"7","ocho":"8","nueve":"9","diez":"10",
+        "cien":"100","ciento":"100","doscientos":"200","trescientos":"300",
+        "cuatrocientos":"400","quinientos":"500","seiscientos":"600",
+        "setecientos":"700","ochocientos":"800","novecientos":"900","mil":"1000"
+      };
+      let res = str;
+      for (const palabra in mapaNum) {
+        res = res.replace(new RegExp(`\\b${palabra}\\b`, "g"), mapaNum[palabra]);
+      }
+      return res;
+    }
+
     function buscarMovilEnFlota(frase) {
-      let limpio = String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\s]/gi, ' ').trim();
-      const numMap = { "uno":"1","dos":"2","tres":"3","cuatro":"4","cinco":"5","seis":"6","siete":"7","ocho":"8","nueve":"9","diez":"10" };
-      for (let w in numMap) limpio = limpio.replace(new RegExp(`\\b${w}\\b`, "g"), numMap[w]);
+      let limpio = normalizarNumerosTexto(String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\s]/gi, ' ').trim());
       const matchNum = limpio.match(/\d+/);
       if (matchNum) {
         const enc = flotaActual.find(m => (String(m.nombre).match(/\d+/)?.[0] === matchNum[0]) || (String(m.id).match(/\d+/)?.[0] === matchNum[0]));
@@ -834,7 +846,7 @@
       const texto = input.value.trim();
       if (!texto) return;
       input.value = '';
-      const tLow = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const tLow = normalizarNumerosTexto(texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
 
       if (tLow.includes("lista de comando") || tLow.includes("ayuda wilson")) { mostrarListaComandosWilson(); return; }
       if (tLow.includes("cerrar comando") || tLow.includes("ocultar comando")) { cerrarListaComandosWilson(); return; }
@@ -851,17 +863,32 @@
         hablarWilson("Visualizando toda la flota, jefe."); return;
       }
 
-      if (tLow.includes("editar geocerca")) {
-        const matchGeo = tLow.match(/geocerca\s*(\d+)/);
-        const matchRad = tLow.match(/(\d+)\s*(?:m|mts|metros)/);
-        if (matchGeo && matchRad && geocercasActuales[parseInt(matchGeo[1]) - 1]) {
-          const z = geocercasActuales[parseInt(matchGeo[1]) - 1];
-          const nuevoRadio = parseInt(matchRad[1]);
-          await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
+      if ((tLow.includes("editar") || tLow.includes("cambiar") || tLow.includes("modificar") || tLow.includes("radio")) && tLow.includes("geocerca")) {
+        if (!geocercasActuales || geocercasActuales.length === 0) {
+          const { data: geosReload } = await sb.from('geocercas').select('*').order('id', { ascending: true });
+          geocercasActuales = geosReload || [];
+        }
+        const numerosEnFrase = tLow.match(/\d+/g);
+        if (numerosEnFrase && numerosEnFrase.length >= 2) {
+          const idxGeo = parseInt(numerosEnFrase[0]) - 1;
+          const nuevoRadio = parseInt(numerosEnFrase[1]);
+          const z = geocercasActuales[idxGeo];
+          if (!z) {
+            hablarWilson("No existe la geocerca número " + numerosEnFrase[0] + ", jefe.");
+            return;
+          }
+          const { error: errUpdate } = await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
+          if (errUpdate) {
+            hablarWilson("Supabase bloqueó la edición de la geocerca por permisos RLS, jefe.");
+            return;
+          }
           const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
           geocercasActuales = geos || [];
           mostrarGeocercasEnMapa(geocercasActuales, true);
-          hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros en Supabase, jefe.");
+          hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros, jefe.");
+          return;
+        } else {
+          hablarWilson("Decime el número de geocerca y los metros, por ejemplo: editar geocerca 1 a 500 metros, jefe.");
           return;
         }
       }
