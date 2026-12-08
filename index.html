@@ -236,7 +236,7 @@
     const capaNoche = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-modo-noche' });
     const capaSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] });
 
-    const map = L.map('map', { zoomControl: false, layers: [capaSatelite], preferCanvas: true }).setView([-26.837, -65.200], 17);
+    const map = L.map('map', { zoomControl: false, layers: [capaSatelite], preferCanvas: true }).setView([-26.80, -65.08], 11);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.layers({ "🛰️ satelital": capaSatelite, "☀️ dia": capaDia, "🌙 noche": capaNoche }, null, { position: 'topright', collapsed: true }).addTo(map);
 
@@ -531,6 +531,17 @@
       hablarWilson("Alerta silenciada en Supabase, jefe.");
     }
 
+    function encuadrarTodaLaFlota() {
+      const coordsValidas = flotaActual
+        .filter(m => coordenadaValidaRegional(m.lat, m.lng))
+        .map(m => [m.lat, m.lng]);
+      if (coordsValidas.length > 1) {
+        map.fitBounds(coordsValidas, { padding: [55, 55], maxZoom: 15, animate: false });
+      } else if (coordsValidas.length === 1) {
+        map.setView(coordsValidas[0], 15, { animate: false });
+      }
+    }
+
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
@@ -556,7 +567,7 @@
       });
 
       flotaActual = moviles;
-      let countMov = 0, countDet = 0, primerPuntoValido = null;
+      let countMov = 0, countDet = 0;
       const fragmento = document.createDocumentFragment();
 
       moviles.forEach(m => {
@@ -565,7 +576,6 @@
         if (estadoActual === "En movimiento") countMov++; else countDet++;
 
         if (!coordenadaValidaRegional(m.lat, m.lng)) return;
-        if (!primerPuntoValido) primerPuntoValido = [m.lat, m.lng];
 
         if (!primeraVez && estadosPreviosMoviles[m.id]) {
           const prev = estadosPreviosMoviles[m.id];
@@ -613,9 +623,7 @@
       if (primeraVez) {
         primeraVez = false;
         map.invalidateSize();
-        const movilAdmin = moviles.find(m => m.id === '77903373');
-        const centro = (movilAdmin && coordenadaValidaRegional(movilAdmin.lat, movilAdmin.lng)) ? [movilAdmin.lat, movilAdmin.lng] : primerPuntoValido;
-        if (centro) map.setView(centro, 17);
+        encuadrarTodaLaFlota();
         hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, jefe.");
       }
     }
@@ -757,14 +765,15 @@
       if (tLow.includes("lista de comando") || tLow.includes("ayuda wilson")) { mostrarListaComandosWilson(); return; }
       if (tLow.includes("cerrar comando") || tLow.includes("ocultar comando")) { cerrarListaComandosWilson(); return; }
       if (tLow.includes("limpiar geocerca") || tLow.includes("ocultar geocerca")) { limpiarGeocercasDelMapa(true); return; }
-      if (tLow.includes("limpiar mapa") || tLow.includes("sacar ruta")) { limpiarRutaMapa(); limpiarGeocercasDelMapa(false); hablarWilson("Radar despejado, jefe."); return; }
+      if (tLow.includes("limpiar mapa") || tLow.includes("sacar ruta")) { limpiarRutaMapa(); limpiarGeocercasDelMapa(false); encuadrarTodaLaFlota(); hablarWilson("Radar despejado y flota completa en pantalla, jefe."); return; }
       if (tLow.includes("aterrizar") || tLow.includes("cerrar dron") || tLow.includes("rtb")) { cerrarConsolaDron(); hablarWilson("Dron retornando a base, jefe."); return; }
       if (tLow.includes("dron") || tLow.includes("despegar")) { abrirConsolaDron(); hablarWilson("Dron desplegado, jefe."); return; }
       if (tLow.includes("cerrar camara")) { cerrarCamaraMovil(); return; }
       if (tLow.includes("resumen") || tLow.includes("reporte")) { forzarReporteWilson(); return; }
       if (tLow.includes("ver todos") || tLow.includes("toda la flota")) {
-        const coords = flotaActual.filter(m => coordenadaValidaRegional(m.lat, m.lng)).map(m => [m.lat, m.lng]);
-        if (coords.length > 0) map.fitBounds(coords, { padding: [40, 40] });
+        movilEnfocadoId = null;
+        document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('selected'));
+        encuadrarTodaLaFlota();
         hablarWilson("Visualizando toda la flota, jefe."); return;
       }
 
