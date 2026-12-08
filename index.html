@@ -388,6 +388,38 @@
       hablarWilson("Transmisión cerrada, jefe.");
     }
 
+    let audioCtxWilson = null;
+    function emitirBipMicrofono(tipo) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxWilson) audioCtxWilson = new AudioCtx();
+        if (audioCtxWilson.state === 'suspended') audioCtxWilson.resume();
+
+        const t0 = audioCtxWilson.currentTime;
+        const osc = audioCtxWilson.createOscillator();
+        const gain = audioCtxWilson.createGain();
+        osc.type = 'triangle';
+        osc.connect(gain);
+        gain.connect(audioCtxWilson.destination);
+
+        if (tipo === 'inicio') {
+          osc.frequency.setValueAtTime(700, t0);
+          osc.frequency.setValueAtTime(1050, t0 + 0.11);
+          gain.gain.setValueAtTime(0.45, t0);
+          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.26);
+          osc.start(t0);
+          osc.stop(t0 + 0.27);
+        } else {
+          osc.frequency.setValueAtTime(440, t0);
+          gain.gain.setValueAtTime(0.3, t0);
+          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.16);
+          osc.start(t0);
+          osc.stop(t0 + 0.17);
+        }
+      } catch (e) {}
+    }
+
     let audioDesbloqueado = false, textoPendienteVoz = null, vozArgentinaElegida = null, reconocimientoVoz = null;
     function desbloquearVozWilson(iniciarMic = false) {
       if (audioDesbloqueado) return;
@@ -451,6 +483,7 @@
         }
       };
       rec.onend = () => {
+        if (escuchandoAhora) emitirBipMicrofono('fin');
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         document.getElementById('input-consulta').placeholder = "pregunte a wilson...";
@@ -462,8 +495,13 @@
       desbloquearVozWilson(true);
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, jefe."); return; }
-      if (escuchandoAhora) { try { reconocimientoVoz.stop(); } catch(e) {} }
-      else { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); try { reconocimientoVoz.start(); } catch(e) {} }
+      if (escuchandoAhora) {
+        try { reconocimientoVoz.stop(); } catch(e) {}
+      } else {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        emitirBipMicrofono('inicio');
+        try { reconocimientoVoz.start(); } catch(e) {}
+      }
     }
 
     function coordenadaValidaRegional(lat, lng) {
