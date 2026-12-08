@@ -462,32 +462,67 @@
       if (textoLimpio) ejecutarLocucion(textoLimpio);
     }
 
+    let timerSilencioVoz = null;
+
     function inicializarReconocimientoVoz() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) return null;
       const rec = new SpeechRecognition();
       rec.lang = 'es-AR';
       rec.continuous = false;
-      rec.interimResults = false;
+      rec.interimResults = true;
+
+      let textoCapturado = '';
+
       rec.onstart = () => {
         escuchandoAhora = true;
+        textoCapturado = '';
+        clearTimeout(timerSilencioVoz);
         document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, jefe..."; }
       };
+
       rec.onresult = (event) => {
-        const transcripcion = String(event.results[event.results.length - 1][0].transcript || "").trim();
-        if (transcripcion) {
-          document.getElementById('input-consulta').value = transcripcion;
-          enviarConsultaTexto();
+        clearTimeout(timerSilencioVoz);
+        let parcial = '';
+        let esFinal = false;
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          parcial += event.results[i][0].transcript;
+          if (event.results[i].isFinal) esFinal = true;
+        }
+
+        textoCapturado = parcial.trim();
+        const input = document.getElementById('input-consulta');
+        if (input && textoCapturado) input.value = textoCapturado;
+
+        if (esFinal && textoCapturado) {
+          try { rec.stop(); } catch (e) {}
+        } else if (textoCapturado) {
+          // Espera 2.2 segundos de silencio tras la última palabra hablada
+          timerSilencioVoz = setTimeout(() => {
+            try { rec.stop(); } catch (e) {}
+          }, 2200);
         }
       };
+
       rec.onend = () => {
+        clearTimeout(timerSilencioVoz);
         if (escuchandoAhora) emitirBipMicrofono('fin');
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
-        document.getElementById('input-consulta').placeholder = "pregunte a wilson...";
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+
+        if (textoCapturado) {
+          const cmd = textoCapturado;
+          textoCapturado = '';
+          if (input) input.value = cmd;
+          enviarConsultaTexto();
+        }
       };
+
       return rec;
     }
 
@@ -496,6 +531,7 @@
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, jefe."); return; }
       if (escuchandoAhora) {
+        clearTimeout(timerSilencioVoz);
         try { reconocimientoVoz.stop(); } catch(e) {}
       } else {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
