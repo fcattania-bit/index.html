@@ -504,43 +504,51 @@
       return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0 && lat <= -22 && lat >= -32 && lng <= -60 && lng >= -70;
     }
 
+    function formatearTelefonoWsp(telCrudo) {
+      const digits = String(telCrudo || "").replace(/\D/g, "");
+      if (!digits) return "";
+      return digits.startsWith("54") ? digits : ("54" + digits);
+    }
+
     async function cargarDatosInicialesSupabase() {
       const [resMaestros, resVivos, resGeos, resAlertas] = await Promise.all([
         sb.from('flota_maestra').select('*'),
-        sb.from('moviles_vivo').select('*').order('id_movil', { ascending: true }),
-        sb.from('geocercas').select('*').order('nombre', { ascending: true }),
-        sb.from('historico_alertas').select('*').eq('resuelta', false)
+        sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
+        sb.from('geocercas').select('*').order('id', { ascending: true }),
+        sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
       ]);
 
       if (resMaestros.error || resVivos.error) {
-        console.error("Error Supabase:", resMaestros.error || resVivos.error);
+        const err = resMaestros.error || resVivos.error;
         document.getElementById('lista-moviles').innerHTML =
-          '<div style="text-align:center; color:#EF4444; padding:15px; font-size:0.78rem;">Error de conexión con Supabase: ' +
-          sanitizar((resMaestros.error || resVivos.error).message) + '</div>';
+          '<div style="text-align:center; color:#EF4444; padding:15px; font-size:0.78rem;">Error Supabase: ' + sanitizar(err.message) + '</div>';
         return;
       }
 
       if (resMaestros.data) {
-        resMaestros.data.forEach(m => { maestrosMap[m.id] = m; });
+        resMaestros.data.forEach(m => { maestrosMap[m.id_canonico] = m; });
       }
       if (resGeos.data) geocercasActuales = resGeos.data;
       if (resAlertas.data) {
         alertasActuales = resAlertas.data;
         actualizarBannerAlertas();
       }
-      if (resVivos.data) {
+      if (resVivos.data && resVivos.data.length > 0) {
         renderizarFlota(resVivos.data);
+      } else {
+        document.getElementById('lista-moviles').innerHTML =
+          '<div style="text-align:center; color:#9CA3AF; padding:15px; font-size:0.78rem;">Sin móviles cargados en moviles_vivo todavía.</div>';
       }
     }
 
     function suscribirRealtimeSupabase() {
       sb.channel('bunker-er9-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
-          const { data: vivos } = await sb.from('moviles_vivo').select('*').order('id_movil', { ascending: true });
+          const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
           if (vivos) renderizarFlota(vivos);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
-          const { data: alertas } = await sb.from('historico_alertas').select('*').eq('resuelta', false);
+          const { data: alertas } = await sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE');
           alertasActuales = alertas || [];
           actualizarBannerAlertas();
         })
@@ -557,9 +565,7 @@
       if (alertasActuales.length > 0) {
         const a = alertasActuales[alertasActuales.length - 1];
         idAlertaActiva = a.id;
-        const mInfo = maestrosMap[a.id_movil] || {};
-        const nomMovil = mInfo.nombre_tablero || a.id_movil || 'Móvil';
-        texto.innerHTML = '<b>' + sanitizar(nomMovil) + '</b>: ' + sanitizar(a.tipo_alerta) + '<br><span style="font-size:0.65rem; font-weight:normal;">' + sanitizar(a.descripcion) + '</span>';
+        texto.innerHTML = '<b>' + sanitizar(a.nombre_movil) + '</b>: ' + sanitizar(a.tipo_evento) + '<br><span style="font-size:0.65rem; font-weight:normal;">' + sanitizar(a.detalle) + '</span>';
         banner.style.display = 'flex';
       } else {
         banner.style.display = 'none';
@@ -569,7 +575,7 @@
 
     async function silenciarAlertaActual() {
       if (!idAlertaActiva) return;
-      await sb.from('historico_alertas').update({ resuelta: true }).eq('id', idAlertaActiva);
+      await sb.from('historico_alertas').update({ estado: 'LEIDA', leida_en: new Date().toISOString() }).eq('id', idAlertaActiva);
       document.getElementById('alerta-banner').style.display = 'none';
       idAlertaActiva = null;
       hablarWilson("Alerta silenciada en Supabase, jefe.");
@@ -586,40 +592,27 @@
       }
     }
 
-    function formatearTelefonoWsp(telCrudo) {
-      const digits = String(telCrudo || "").replace(/\D/g, "");
-      if (!digits) return "";
-      if (digits.startsWith("54")) return digits;
-      return "54" + digits;
-    }
-
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
-        const idKey = v.id_movil || v.id_canonico;
-        const m = maestrosMap[idKey] || {};
-        const batNum = v.bateria !== null && v.bateria !== undefined ? String(v.bateria) : "100";
-        const batStr = batNum.includes('%') ? batNum : (Math.round(Number(batNum)) + '%');
-        const combRaw = v.combustible || m.nivel_combustible || "100%";
-        const combStr = String(combRaw).includes('%') ? String(combRaw) : (combRaw + '%');
-
+        const m = maestrosMap[v.id_canonico] || {};
         return {
-          id: idKey,
-          nombre: m.nombre_tablero || v.nombre || idKey,
-          lat: Number(v.latitud ?? v.lat),
-          lng: Number(v.longitud ?? v.lng),
-          velocidad: Number(v.velocidad ?? v.velocidad_kmh ?? 0),
+          id: v.id_canonico,
+          nombre: v.nombre || m.nombre || v.id_canonico,
+          lat: Number(v.lat),
+          lng: Number(v.lng),
+          velocidad: Number(v.velocidad_kmh || 0),
           estado: v.estado || 'Detenido',
-          bateria: batStr,
-          combustible: combStr,
-          km_dia: Number(v.km_acumulado_dia ?? v.km_dia ?? 0),
-          km_mes: Number(v.km_mes ?? v.km_acumulado_dia ?? 0),
-          ultimo_registro: v.ultima_actualizacion ? new Date(v.ultima_actualizacion).toLocaleString('es-AR') : '',
+          bateria: v.bateria || '100%',
+          combustible: v.combustible || '100%',
+          km_dia: Number(v.km_dia || 0),
+          km_mes: Number(v.km_mes || 0),
+          ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : '',
           tipo_vehiculo: m.tipo_vehiculo || 'camion',
           telefono: m.telefono || '',
           correo: m.correo || '',
           ip: m.ip_camara || '',
-          zona_actual: v.geocerca_actual || m.geocerca_asignada || ''
+          zona_actual: m.geocerca_asignada || ''
         };
       });
 
@@ -629,22 +622,20 @@
 
       moviles.forEach(m => {
         const vel = m.velocidad;
-        const estLow = String(m.estado).toLowerCase();
-        const enMarcha = estLow.includes("marcha") || estLow.includes("movimiento");
-        const estadoActual = enMarcha ? "En Marcha" : "Detenido";
-        if (enMarcha) countMov++; else countDet++;
+        const estadoActual = (m.estado === "En movimiento") ? "En movimiento" : "Detenido";
+        if (estadoActual === "En movimiento") countMov++; else countDet++;
 
         if (!coordenadaValidaRegional(m.lat, m.lng)) return;
 
         if (!primeraVez && estadosPreviosMoviles[m.id]) {
           const prev = estadosPreviosMoviles[m.id];
-          if (prev.estado === "Detenido" && estadoActual === "En Marcha") hablarWilson("Atención, jefe: el " + m.nombre + " inició movimiento.");
-          else if (prev.estado === "En Marcha" && estadoActual === "Detenido") hablarWilson("Atención, jefe: el " + m.nombre + " lleva más de 7 minutos parado y pasó a detenido.");
+          if (prev.estado === "Detenido" && estadoActual === "En movimiento") hablarWilson("Atención, jefe: el " + m.nombre + " inició movimiento.");
+          else if (prev.estado === "En movimiento" && estadoActual === "Detenido") hablarWilson("Atención, jefe: el " + m.nombre + " lleva más de 7 minutos parado y pasó a detenido.");
           if (vel > 60 && prev.velocidad <= 60) hablarWilson("Atención: el " + m.nombre + " supera la velocidad habitual con " + vel + " km/h, jefe.");
         }
         estadosPreviosMoviles[m.id] = { estado: estadoActual, velocidad: vel };
 
-        const claseNeon = enMarcha ? 'neonu-movimiento' : 'neonu-detenido';
+        const claseNeon = (estadoActual === "En movimiento") ? 'neonu-movimiento' : 'neonu-detenido';
         const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
         const htmlEtiqueta = '<div class="custom-movil-label ' + claseNeon + '" onclick="enfocarMovilPorId(\'' + idLimpio + '\')"><b>' + nomLimpio + '</b><br><span style="font-size: 10px; color: #9CA3AF;">vel: ' + vel + ' km/h | ⛽ ' + sanitizar(m.combustible) + '</span></div>';
         const customIcon = L.divIcon({ html: htmlEtiqueta, className: 'marcador-custom', iconSize: [135, 45], iconAnchor: [67, 22] });
@@ -669,8 +660,8 @@
         card.className = 'card-movil' + (movilEnfocadoId === m.id ? ' selected' : '');
         card.id = 'card-' + idLimpio;
         card.onclick = () => enfocarMovil(m);
-        card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (enMarcha ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
-          '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill"><i class="fa-solid fa-battery-half"></i> ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_dia.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
+        card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (estadoActual === "En movimiento" ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
+          '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill"><i class="fa-solid fa-battery-half"></i> ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_mes.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
           '<div class="card-acciones" onclick="event.stopPropagation()"><a href="' + urlStreet + '" target="_blank" class="btn-accion btn-street"><i class="fa-solid fa-street-view"></i></a><a href="' + urlWsp + '" target="_blank" class="btn-accion btn-wsp"><i class="fa-brands fa-whatsapp"></i></a><button class="btn-accion btn-ruta" onclick="cargarRutaMovil(\'' + idLimpio + '\', \'' + nomLimpio + '\')"><i class="fa-solid fa-route"></i></button><button class="btn-accion btn-drone" onclick="comandarDrone(\'' + nomLimpio + '\')"><i class="fa-solid fa-helicopter"></i></button><button class="btn-accion btn-cam" onclick="abrirCamaraMovil(\'' + nomLimpio + '\', \'' + sanitizar(m.ip) + '\')"><i class="fa-solid fa-video"></i></button></div>';
         fragmento.appendChild(card);
       });
@@ -723,11 +714,10 @@
       const { data: puntos, error } = await sb
         .from('radar_historial')
         .select('*')
-        .eq('id_movil', idMovil)
-        .eq('descartado', false)
-        .gte('fecha_gps', desde)
-        .lte('fecha_gps', hasta)
-        .order('fecha_gps', { ascending: true })
+        .eq('id_canonico', idMovil)
+        .gte('creado_en', desde)
+        .lte('creado_en', hasta)
+        .order('creado_en', { ascending: true })
         .limit(3000);
 
       limpiarRutaMapa();
@@ -737,9 +727,7 @@
       }
 
       capaRutaActual = L.featureGroup();
-      const coords = puntos
-        .map(p => [Number(p.latitud ?? p.lat), Number(p.longitud ?? p.lng)])
-        .filter(([la, lo]) => coordenadaValidaRegional(la, lo));
+      const coords = puntos.filter(p => coordenadaValidaRegional(p.lat, p.lng)).map(p => [p.lat, p.lng]);
 
       if (coords.length > 1) {
         capaRutaActual.addLayer(L.polyline(coords, { color: '#2563EB', weight: 9, opacity: 0.35 }));
@@ -775,7 +763,7 @@
     }
 
     function mostrarGeocercasEnMapa(zonas, silencioso = false) {
-      if (capaGeocercas) { map.removeLayer(capaGeocercas); capaGeocercas = null; }
+      if (capaGeocercas) { map.removeLayer(capaGeocas); capaGeocercas = null; }
       if (!zonas || zonas.length === 0) {
         if (!silencioso) hablarWilson("No hay geocercas cargadas en Supabase, jefe.");
         return;
@@ -785,13 +773,10 @@
       panelLeyenda.innerHTML = '';
       zonas.forEach((z, idx) => {
         const numLabel = idx + 1;
-        const la = Number(z.latitud ?? z.lat);
-        const lo = Number(z.longitud ?? z.lng);
-        const rad = Number(z.radio_metros || 100);
-        const circulo = L.circle([la, lo], { radius: rad, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5 });
-        circulo.bindTooltip('🛡️ #' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + rad + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
+        const circulo = L.circle([z.lat, z.lng], { radius: z.radio_metros, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5 });
+        circulo.bindTooltip('🛡️ #' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
         capaGeocercas.addLayer(circulo);
-        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + rad + ' m)</span></div>';
+        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + ' m)</span></div>';
       });
       capaGeocercas.addTo(map);
       map.fitBounds(capaGeocercas.getBounds(), { padding: [50, 50] });
@@ -806,22 +791,18 @@
       for (let w in numMap) limpio = limpio.replace(new RegExp(`\\b${w}\\b`, "g"), numMap[w]);
       const matchNum = limpio.match(/\d+/);
       if (matchNum) {
-        const num = matchNum[0].padStart(2, '0');
-        const enc = flotaActual.find(m =>
-          (String(m.nombre).match(/\d+/)?.[0]?.padStart(2, '0') === num) ||
-          (String(m.id).match(/\d+/)?.[0]?.padStart(2, '0') === num)
-        );
+        const enc = flotaActual.find(m => (String(m.nombre).match(/\d+/)?.[0] === matchNum[0]) || (String(m.id).match(/\d+/)?.[0] === matchNum[0]));
         if (enc) return enc;
       }
-      if (limpio.includes("azul")) return flotaActual.find(m => m.id === "24848479" || m.id === "MOV-01");
-      if (limpio.includes("blanco")) return flotaActual.find(m => m.id === "47961388" || m.id === "MOV-08");
+      if (limpio.includes("azul")) return flotaActual.find(m => m.id === "24848479");
+      if (limpio.includes("blanco")) return flotaActual.find(m => m.id === "47961388");
       if (limpio.includes("auditor") || limpio.includes("jose")) return flotaActual.find(m => m.id === "31222059");
       if (limpio.includes("admin") || limpio.includes("syta")) return flotaActual.find(m => m.id === "77903373");
       return flotaActual.find(m => limpio.includes(m.nombre.toLowerCase())) || null;
     }
 
     function forzarReporteWilson() {
-      const enMarcha = flotaActual.filter(m => String(m.estado).toLowerCase().includes("marcha"));
+      const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
       hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
@@ -855,7 +836,7 @@
           const z = geocercasActuales[parseInt(matchGeo[1]) - 1];
           const nuevoRadio = parseInt(matchRad[1]);
           await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
-          const { data: geos } = await sb.from('geocercas').select('*').order('nombre', { ascending: true });
+          const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
           geocercasActuales = geos || [];
           mostrarGeocercasEnMapa(geocercasActuales, true);
           hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros en Supabase, jefe.");
@@ -870,10 +851,11 @@
 
       if (tLow.includes("kilometro") || tLow.includes("km")) {
         if (movilDirecto) {
-          enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " lleva " + movilDirecto.km_dia.toFixed(2) + " kilómetros hoy, jefe.");
+          enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " lleva " + movilDirecto.km_dia.toFixed(2) + " kilómetros hoy y " + movilDirecto.km_mes.toFixed(2) + " kilómetros en el mes, jefe.");
         } else {
           const sDia = flotaActual.reduce((acc, m) => acc + m.km_dia, 0);
-          hablarWilson("Toda la flota suma " + sDia.toFixed(1) + " kilómetros hoy, jefe.");
+          const sMes = flotaActual.reduce((acc, m) => acc + m.km_mes, 0);
+          hablarWilson("Toda la flota suma " + sDia.toFixed(1) + " kilómetros hoy y " + sMes.toFixed(1) + " kilómetros en el mes, jefe.");
         }
         return;
       }
