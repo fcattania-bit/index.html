@@ -421,10 +421,16 @@
     }
 
     let audioDesbloqueado = false, textoPendienteVoz = null, vozArgentinaElegida = null, reconocimientoVoz = null;
+
     function desbloquearVozWilson(iniciarMic = false) {
       if (audioDesbloqueado) return;
       audioDesbloqueado = true;
-      if ('speechSynthesis' in window) window.speechSynthesis.resume();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.resume();
+        const warm = new SpeechSynthesisUtterance("");
+        warm.volume = 0;
+        window.speechSynthesis.speak(warm);
+      }
       if (textoPendienteVoz && !iniciarMic) {
         const t = textoPendienteVoz; textoPendienteVoz = null; ejecutarLocucion(t);
       }
@@ -435,7 +441,11 @@
       if ('speechSynthesis' in window) {
         const lista = window.speechSynthesis.getVoices();
         if (lista.length > 0) {
-          vozArgentinaElegida = lista.find(v => String(v.lang).toLowerCase().startsWith('es-ar')) || lista.find(v => String(v.lang).toLowerCase().startsWith('es')) || null;
+          vozArgentinaElegida =
+            lista.find(v => String(v.lang).toLowerCase().startsWith('es-ar')) ||
+            lista.find(v => String(v.lang).toLowerCase().startsWith('es-419')) ||
+            lista.find(v => String(v.lang).toLowerCase().startsWith('es')) ||
+            null;
         }
       }
     }
@@ -451,8 +461,8 @@
       window.speechSynthesis.resume();
       window.locucionActual = new SpeechSynthesisUtterance(textoLimpio);
       window.locucionActual.lang = vozArgentinaElegida ? vozArgentinaElegida.lang : 'es-AR';
-      window.locucionActual.rate = 1.05;
-      window.locucionActual.pitch = 0.94;
+      window.locucionActual.rate = 1.1;
+      window.locucionActual.pitch = 0.95;
       if (vozArgentinaElegida) window.locucionActual.voice = vozArgentinaElegida;
       window.speechSynthesis.speak(window.locucionActual);
     }
@@ -462,13 +472,26 @@
       if (textoLimpio) ejecutarLocucion(textoLimpio);
     }
 
-    let timerCorteRapidoMic = null;
+    let timerSilencioMic = null;
+    let timerTopeMaximoMic = null;
     let ultimaTranscripcionMic = "";
     let comandoYaEjecutadoMic = false;
 
+    function esOrdenListaParaDisparar(frase) {
+      const t = String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      if (!t) return false;
+      if (/(resumen|reporte|novedades|alertas|ver todos|toda la flota|limpiar mapa|limpiar geocerca|cerrar camara|aterrizar|despegar)/.test(t)) return true;
+      if (/(mostrar geocerca|ver geocerca|geocercas|zonas)/.test(t)) return true;
+      if (!t.includes("editar") && buscarMovilEnFlota(t)) return true;
+      return false;
+    }
+
     function finalizarYEjecutarVoz(rec) {
-      clearTimeout(timerCorteRapidoMic);
-      timerCorteRapidoMic = null;
+      clearTimeout(timerSilencioMic);
+      clearTimeout(timerTopeMaximoMic);
+      timerSilencioMic = null;
+      timerTopeMaximoMic = null;
+
       const textoFinal = ultimaTranscripcionMic.trim();
       ultimaTranscripcionMic = "";
 
@@ -502,11 +525,17 @@
         escuchandoAhora = true;
         comandoYaEjecutadoMic = false;
         ultimaTranscripcionMic = "";
-        clearTimeout(timerCorteRapidoMic);
+        clearTimeout(timerSilencioMic);
+        clearTimeout(timerTopeMaximoMic);
+
         emitirBipMicrofono('inicio');
         document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, jefe..."; }
+
+        timerTopeMaximoMic = setTimeout(() => {
+          finalizarYEjecutarVoz(rec);
+        }, 3500);
       };
 
       rec.onresult = (event) => {
@@ -525,19 +554,24 @@
         const input = document.getElementById('input-consulta');
         if (input) input.value = textoAcumulado;
 
-        clearTimeout(timerCorteRapidoMic);
+        clearTimeout(timerSilencioMic);
 
         if (esFinal) {
           finalizarYEjecutarVoz(rec);
-        } else {
-          timerCorteRapidoMic = setTimeout(() => {
+        } else if (esOrdenListaParaDisparar(textoAcumulado)) {
+          timerSilencioMic = setTimeout(() => {
             finalizarYEjecutarVoz(rec);
-          }, 850);
+          }, 300);
+        } else {
+          timerSilencioMic = setTimeout(() => {
+            finalizarYEjecutarVoz(rec);
+          }, 650);
         }
       };
 
       rec.onerror = () => {
-        clearTimeout(timerCorteRapidoMic);
+        clearTimeout(timerSilencioMic);
+        clearTimeout(timerTopeMaximoMic);
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
@@ -685,7 +719,8 @@
 
       moviles.forEach(m => {
         const vel = m.velocidad;
-        const estadoActual = (m.estado === "En movimiento") ? "En movimiento" : "Detenido";
+        const estLow = String(m.estado || "").toLowerCase();
+        const estadoActual = (estLow.includes("movimiento") || estLow.includes("marcha") || vel > 12) ? "En movimiento" : "Detenido";
         if (estadoActual === "En movimiento") countMov++; else countDet++;
 
         if (!coordenadaValidaRegional(m.lat, m.lng)) return;
@@ -753,9 +788,9 @@
       if (marcadores[m.id]) marcadores[m.id].setZIndexOffset(1000);
 
       if (coordenadaValidaRegional(m.lat, m.lng)) {
-        if (textoPersonalizado !== false) hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", jefe."));
         map.invalidateSize();
         map.setView([m.lat, m.lng], 17, { animate: true });
+        if (textoPersonalizado !== false) hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", jefe."));
       }
     }
 
@@ -865,7 +900,7 @@
     }
 
     function forzarReporteWilson() {
-      const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
+      const enMarcha = flotaActual.filter(m => String(m.estado).toLowerCase().includes("movimiento"));
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
       hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
