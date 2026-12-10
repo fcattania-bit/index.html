@@ -53,7 +53,6 @@
     .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-enviar-consulta:hover { background: #7C3AED; box-shadow: 0 0 8px var(--accent-wilson); }
 
-    /* Micrófono en rojo neón al escuchar */
     .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
     .btn-mic-wilson.escuchando {
@@ -69,7 +68,6 @@
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 12px #EF4444; }
     }
 
-    /* Burbuja de transcripción y comandos en vivo con neón fuerte cuando habla Wilson */
     #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; transition: all 0.18s ease; }
     #wilson-burbuja-box.visible { display: flex; }
     #wilson-burbuja-box.hablando-neon {
@@ -251,7 +249,7 @@
         </div>
       </div>
       <div class="drone-video-wrapper">
-        <iframe class="drone-cam-video" src="https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0" frameborder="0" allowfullscreen></iframe>
+        <iframe class="drone-cam-video" src="" frameborder="0" allowfullscreen></iframe>
       </div>
     </div>
 
@@ -259,15 +257,14 @@
       <div class="movil-cam-header">
         <span id="movil-cam-titulo"><i class="fa-solid fa-video"></i> camara en vivo</span>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="movil-cam-rec-badge" style="font-size: 0.55rem; color: #EF4444;"><i class="fa-solid fa-circle"></i> rec</span>
           <button class="btn-cerrar-cam" onclick="cerrarCamaraMovil()"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </div>
       <img id="movil-cam-video" class="movil-cam-video" src="" alt="transmision en vivo">
       <iframe id="movil-cam-iframe" class="movil-cam-video" src="" style="display:none; border:none;" allowfullscreen></iframe>
       <div id="movil-cam-fallback" class="movil-cam-fallback">
-        <span>El navegador bloqueó el stream HTTP o la cámara no responde.</span>
-        <a id="btn-abrir-stream-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir cámara directa</a>
+        <span>No se pudo cargar la señal directa de cámara.</span>
+        <a id="btn-abrir-stream-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir enlace directo</a>
       </div>
     </div>
 
@@ -284,6 +281,7 @@
   <script>
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
+    const DRONE_STREAM_URL = ""; // Completar acá si tenés un feed propio de dron
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     function sanitizar(texto) {
@@ -390,12 +388,24 @@
 
     function abrirConsolaDron() {
       document.getElementById('panel-comandos-dron')?.classList.add('visible');
-      document.getElementById('drone-cam-box')?.classList.remove('oculto');
+      const box = document.getElementById('drone-cam-box');
+      const frame = box?.querySelector('iframe');
+      if (box) {
+        if (DRONE_STREAM_URL) {
+          if (frame && frame.src !== DRONE_STREAM_URL) frame.src = DRONE_STREAM_URL;
+          box.classList.remove('oculto');
+        } else {
+          box.classList.add('oculto');
+        }
+      }
       document.getElementById('btn-master-dron')?.classList.add('activo');
     }
     function cerrarConsolaDron() {
       document.getElementById('panel-comandos-dron')?.classList.remove('visible');
-      document.getElementById('drone-cam-box')?.classList.add('oculto');
+      const box = document.getElementById('drone-cam-box');
+      const frame = box?.querySelector('iframe');
+      if (frame) frame.src = "";
+      if (box) box.classList.add('oculto');
       document.getElementById('btn-master-dron')?.classList.remove('activo');
     }
     function toggleConsolaDron() {
@@ -403,97 +413,48 @@
       (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron();
     }
 
-    let cicloGrabacionActivo = false, timeoutCicloGrabacion = null, ultimaIpCamara = '', esIpWebcamActual = false;
-
-    function esStreamWebEmbed(urlCruda) {
-      const s = String(urlCruda || "").toLowerCase().trim();
-      return s.includes("vdo.ninja") || s.includes("youtube.com") || s.includes("youtu.be") || s.includes("webrtc");
-    }
-
-    function iniciarCicloGrabacion(urlBase) {
-      if (cicloGrabacionActivo || !urlBase) return;
-      cicloGrabacionActivo = true;
-      const baseClean = urlBase.replace(/\/video\/?$/, '').replace(/\/$/, '');
-      fetch(baseClean + '/settings/audio?set=off', { mode: 'no-cors' }).catch(() => {});
-      function pasoDelCiclo() {
-        if (!cicloGrabacionActivo) return;
-        fetch(baseClean + '/settings/record?set=on', { mode: 'no-cors' }).catch(() => {});
-        timeoutCicloGrabacion = setTimeout(() => {
-          if (!cicloGrabacionActivo) return;
-          fetch(baseClean + '/settings/record?set=off', { mode: 'no-cors' }).catch(() => {});
-          timeoutCicloGrabacion = setTimeout(pasoDelCiclo, 5000);
-        }, 12000);
-      }
-      pasoDelCiclo();
-    }
-
-    function detenerCicloGrabacion(urlBase) {
-      cicloGrabacionActivo = false;
-      clearTimeout(timeoutCicloGrabacion);
-      timeoutCicloGrabacion = null;
-      if (urlBase && esIpWebcamActual) {
-        const baseClean = urlBase.replace(/\/video\/?$/, '').replace(/\/$/, '');
-        fetch(baseClean + '/settings/record?set=off', { mode: 'no-cors' }).catch(() => {});
-      }
-    }
-
+    // Cámara directa limpia sin depender de IP Webcam ni servicios externos pesados
     function abrirCamaraMovil(nombre, ipDestino) {
-      if (!ipDestino || ipDestino === "undefined" || ipDestino.trim() === "") {
-        hablarWilson("El móvil " + nombre + " no tiene túnel o cámara configurada todavía, jefe.");
+      const urlVideo = String(ipDestino || "").trim();
+      if (!urlVideo || urlVideo === "undefined" || urlVideo.toLowerCase().includes("transmision en vivo") || urlVideo.toLowerCase().includes("transmisión en vivo")) {
+        hablarWilson("El móvil " + nombre + " no tiene cámara directa configurada, jefe.");
         return;
       }
-      detenerCicloGrabacion(ultimaIpCamara);
-      let rawUrl = ipDestino.trim();
-      const esWeb = esStreamWebEmbed(rawUrl);
-      let urlVideo = rawUrl;
-      if (!urlVideo.startsWith('http://') && !urlVideo.startsWith('https://')) {
-        urlVideo = (urlVideo.includes('.ts.net') ? 'https://' : 'http://') + urlVideo;
-      }
-      if (!esWeb && !urlVideo.includes('/video') && !urlVideo.endsWith('.mjpg')) {
-        urlVideo = urlVideo.replace(/\/+$/, '') + '/video';
-      }
-      esIpWebcamActual = !esWeb && urlVideo.includes('/video');
-      ultimaIpCamara = esIpWebcamActual ? urlVideo : '';
-
-      const cajaCam = document.getElementById('movil-cam-box'), imgVideo = document.getElementById('movil-cam-video');
-      const iframeVideo = document.getElementById('movil-cam-iframe'), fallbackBox = document.getElementById('movil-cam-fallback');
-      const linkExt = document.getElementById('btn-abrir-stream-ext'), titulo = document.getElementById('movil-cam-titulo');
-      const recBadge = document.getElementById('movil-cam-rec-badge');
+      const cajaCam = document.getElementById('movil-cam-box');
+      const imgVideo = document.getElementById('movil-cam-video');
+      const iframeVideo = document.getElementById('movil-cam-iframe');
+      const fallbackBox = document.getElementById('movil-cam-fallback');
+      const linkExt = document.getElementById('btn-abrir-stream-ext');
+      const titulo = document.getElementById('movil-cam-titulo');
 
       titulo.innerHTML = '<i class="fa-solid fa-video"></i> vivo: ' + sanitizar(nombre);
       linkExt.href = urlVideo;
-      if (recBadge) recBadge.style.display = esIpWebcamActual ? 'inline' : 'none';
       fallbackBox.style.display = 'none';
 
-      if (esWeb) {
+      const esEmbed = /\.(html|htm)(\?|$)/i.test(urlVideo) || urlVideo.includes("/embed");
+      if (esEmbed) {
         imgVideo.style.display = 'none'; imgVideo.src = "";
         iframeVideo.style.display = 'block'; iframeVideo.src = urlVideo;
-        cajaCam.classList.remove('oculto');
-        hablarWilson("Conectando señal web en vivo de " + nombre + ", jefe.");
       } else {
         iframeVideo.style.display = 'none'; iframeVideo.src = "";
         imgVideo.style.display = 'block';
         imgVideo.onerror = () => { imgVideo.style.display = 'none'; fallbackBox.style.display = 'flex'; };
         imgVideo.src = urlVideo;
-        cajaCam.classList.remove('oculto');
-        if (esIpWebcamActual) {
-          hablarWilson("Conectando cámara silenciosa del " + nombre + ", jefe. Grabación en intervalos activada.");
-          iniciarCicloGrabacion(ultimaIpCamara);
-        } else {
-          hablarWilson("Conectando señal fija de " + nombre + ", jefe.");
-        }
       }
+      cajaCam.classList.remove('oculto');
+      hablarWilson("Abriendo cámara del " + nombre + ", jefe.");
     }
 
     function cerrarCamaraMovil() {
-      const cajaCam = document.getElementById('movil-cam-box'), imgVideo = document.getElementById('movil-cam-video');
-      const iframeVideo = document.getElementById('movil-cam-iframe'), fallbackBox = document.getElementById('movil-cam-fallback');
+      const cajaCam = document.getElementById('movil-cam-box');
+      const imgVideo = document.getElementById('movil-cam-video');
+      const iframeVideo = document.getElementById('movil-cam-iframe');
+      const fallbackBox = document.getElementById('movil-cam-fallback');
       imgVideo.onerror = null; imgVideo.src = ""; imgVideo.style.display = 'block';
       iframeVideo.src = ""; iframeVideo.style.display = 'none';
       fallbackBox.style.display = 'none';
       cajaCam.classList.add('oculto');
-      detenerCicloGrabacion(ultimaIpCamara);
-      hablarWilson("Transmisión cerrada, jefe.");
+      hablarWilson("Cámara cerrada, jefe.");
     }
 
     function emitirBipMic(frecuencia = 920, duracion = 0.08) {
@@ -761,10 +722,10 @@
           velocidad: Number(v.velocidad_kmh || 0),
           estado: v.estado || 'Detenido',
           bateria: v.bateria || '100%',
+          cargando: Boolean(v.cargando),
           combustible: v.combustible || '100%',
           km_dia: Number(v.km_dia || 0),
           km_mes: Number(v.km_mes || 0),
-          ultimo_registro_raw: v.ultimo_registro || '',
           ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : 'no disponible',
           tipo_vehiculo: m.tipo_vehiculo || 'camion',
           telefono: m.telefono || '',
@@ -827,13 +788,16 @@
         const urlStreet = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + m.lat + "," + m.lng) : "#";
         const mapsUrl = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps?q=" + m.lat + "," + m.lng) : "";
         const urlWsp = mapsUrl ? ("https://api.whatsapp.com/send?text=" + encodeURIComponent("*ubicación de " + m.nombre + "*\nestado: " + estadoActual + "\nvelocidad: " + vel + " km/h\nmaps: " + mapsUrl)) : "#";
+        const badgeCarga = m.cargando
+          ? '<i class="fa-solid fa-plug" title="Cargando" style="color:#10B981;"></i>'
+          : '<i class="fa-solid fa-battery-half" title="Sin carga"></i>';
 
         const card = document.createElement('div');
         card.className = 'card-movil' + (movilEnfocadoId === m.id ? ' selected' : '') + (movilSeguimientoId === m.id ? ' siguiendo' : '');
         card.id = 'card-' + idLimpio;
         card.onclick = () => enfocarMovil(m);
         card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (estadoActual === "En movimiento" ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
-          '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill"><i class="fa-solid fa-battery-half"></i> ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_mes.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
+          '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill">' + badgeCarga + ' ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_mes.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
           '<div class="card-acciones" onclick="event.stopPropagation()"><a href="' + urlStreet + '" target="_blank" class="btn-accion btn-street"><i class="fa-solid fa-street-view"></i></a><a href="' + urlWsp + '" target="_blank" class="btn-accion btn-wsp"><i class="fa-brands fa-whatsapp"></i></a><button class="btn-accion btn-ruta" onclick="cargarRutaMovil(\'' + idLimpio + '\', \'' + nomLimpio + '\')"><i class="fa-solid fa-route"></i></button><button class="btn-accion btn-drone" onclick="comandarDrone(\'' + nomLimpio + '\')"><i class="fa-solid fa-helicopter"></i></button><button class="btn-accion btn-cam" onclick="abrirCamaraMovil(\'' + nomLimpio + '\', \'' + sanitizar(m.ip) + '\')"><i class="fa-solid fa-video"></i></button></div>';
         fragmento.appendChild(card);
       });
@@ -948,7 +912,7 @@
       capaRutaActual.addTo(map);
       map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50] });
       document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
-      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(fechaSel) + ' (' + coords.length + ' pts filtrados de ' + puntos.length + ')</span></div>';
+      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(fechaSel) + ' (' + coords.length + ' pts limpios de ' + puntos.length + ')</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
       hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos limpios, jefe.");
     }
@@ -1156,7 +1120,8 @@
           return;
         }
         if (tLow.includes("bateria") || tLow.includes("carga")) {
-          enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + ", jefe.");
+          const estadoCargaTxt = movilDirecto.cargando ? "y está cargando" : "y está desenchufado";
+          enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + " " + estadoCargaTxt + ", jefe.");
           return;
         }
         if (tLow.includes("informe") || tLow.includes("detalle") || tLow.includes("ficha") || tLow.includes("todo")) {
