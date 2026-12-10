@@ -43,12 +43,20 @@
     @keyframes repiqueCampana { 0% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
     .alerta-cuerpo { display: flex; align-items: center; gap: 8px; flex: 1; }
     .btn-desactivar-alerta { background: #FFFFFF; color: #B91C1C; border: none; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.66rem; white-space: nowrap; }
-    .controles-superiores-row { display: flex; gap: 6px; align-items: center; }
+    .controles-superiores-row { display: flex; gap: 5px; align-items: center; }
     .fecha-filter-box { flex: 1; display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; }
     .fecha-filter-box label { font-size: 0.68rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px; }
     .fecha-filter-box input[type="date"] { background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700; outline: none; color-scheme: dark; }
-    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 4px 9px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
     .btn-toggle-dron-master.activo { background: var(--accent-drone); color: #000; }
+    .btn-toggle-alertas { position: relative; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); color: #FCA5A5; padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-toggle-alertas.activo { background: var(--accent-red); color: #FFF; }
+    .badge-alertas-count { background: var(--accent-red); color: #FFF; font-size: 0.58rem; font-weight: 800; padding: 1px 5px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; }
+    #panel-historial-alertas { display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid var(--accent-red); border-radius: 8px; padding: 8px; font-size: 0.68rem; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+    #panel-historial-alertas.visible { display: flex; }
+    .alerta-hist-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #FCA5A5; border-bottom: 1px solid rgba(239, 68, 68, 0.35); padding-bottom: 4px; }
+    .alerta-hist-item { background: rgba(17, 24, 39, 0.85); border-left: 3px solid var(--accent-red); padding: 5px 7px; border-radius: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .alerta-hist-item.leida { border-left-color: var(--text-muted); opacity: 0.7; }
     .drone-command-panel { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-drone); border-radius: 6px; padding: 7px; display: none; flex-direction: column; gap: 5px; }
     .drone-command-panel.visible { display: flex; }
     .drone-command-title { font-size: 0.68rem; font-weight: 800; color: var(--accent-drone); display: flex; align-items: center; justify-content: space-between; text-transform: uppercase; }
@@ -150,7 +158,18 @@
           <label for="input-fecha-filtro"><i class="fa-regular fa-calendar-days"></i> dia:</label>
           <input type="date" id="input-fecha-filtro" onchange="alCambiarFechaFiltro()" />
         </div>
+        <button class="btn-toggle-alertas" id="btn-toggle-alertas" onclick="togglePanelAlertas()" title="ver historial de alertas">
+          <i class="fa-solid fa-bell"></i> <span class="badge-alertas-count" id="badge-alertas-num">0</span>
+        </button>
         <button class="btn-toggle-dron-master" id="btn-master-dron" onclick="toggleConsolaDron()"><i class="fa-solid fa-helicopter"></i> dron</button>
+      </div>
+
+      <div id="panel-historial-alertas">
+        <div class="alerta-hist-header">
+          <span><i class="fa-solid fa-triangle-exclamation"></i> registro de alertas</span>
+          <button onclick="cerrarPanelAlertas()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="lista-historial-alertas" style="display:flex; flex-direction:column; gap:5px;"></div>
       </div>
 
       <div class="drone-command-panel" id="panel-comandos-dron">
@@ -249,7 +268,7 @@
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
-    let maestrosMap = {}, flotaActual = [], alertasActuales = [], geocercasActuales = [];
+    let maestrosMap = {}, flotaActual = [], alertasActuales = [], historialAlertasTodos = [], geocercasActuales = [];
     let capaGeocercas = null, estadosPreviosMoviles = {}, primeraVez = true;
     let movilEnfocadoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false;
@@ -276,6 +295,41 @@
       hablarWilson("Te muestro los comandos disponibles en pantalla, jefe.");
     }
     function cerrarListaComandosWilson() { document.getElementById('wilson-comandos-panel')?.classList.remove('visible'); }
+
+    async function togglePanelAlertas() {
+      const p = document.getElementById('panel-historial-alertas');
+      if (!p) return;
+      if (p.classList.contains('visible')) {
+        cerrarPanelAlertas();
+      } else {
+        p.classList.add('visible');
+        document.getElementById('btn-toggle-alertas')?.classList.add('activo');
+        const { data } = await sb.from('historico_alertas').select('*').order('creado_en', { ascending: false }).limit(25);
+        historialAlertasTodos = data || [];
+        renderizarHistorialAlertas();
+      }
+    }
+    function cerrarPanelAlertas() {
+      document.getElementById('panel-historial-alertas')?.classList.remove('visible');
+      document.getElementById('btn-toggle-alertas')?.classList.remove('activo');
+    }
+    function renderizarHistorialAlertas() {
+      const cont = document.getElementById('lista-historial-alertas');
+      if (!cont) return;
+      if (!historialAlertasTodos.length) {
+        cont.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:6px;">Sin alertas registradas en Supabase.</div>';
+        return;
+      }
+      cont.innerHTML = historialAlertasTodos.map(a => {
+        const esPend = String(a.estado).toUpperCase() === 'PENDIENTE';
+        const fechaStr = a.creado_en ? new Date(a.creado_en).toLocaleString('es-AR') : '';
+        return '<div class="alerta-hist-item ' + (esPend ? '' : 'leida') + '">' +
+          '<div style="display:flex; justify-content:space-between;"><b>' + sanitizar(a.nombre_movil || a.id_canonico) + ' · ' + sanitizar(a.tipo_evento) + '</b><span style="font-size:0.6rem; color:' + (esPend ? '#F87171' : '#9CA3AF') + ';">' + sanitizar(a.estado) + '</span></div>' +
+          '<div>' + sanitizar(a.detalle) + '</div>' +
+          '<div style="font-size:0.58rem; color:var(--text-muted);">' + sanitizar(fechaStr) + '</div>' +
+          '</div>';
+      }).join('');
+    }
 
     document.getElementById('input-fecha-filtro').value = new Date().toLocaleDateString('en-CA');
     function alCambiarFechaFiltro() { if (movilRutaActiva) cargarRutaMovil(movilRutaActiva.id, movilRutaActiva.nombre); }
@@ -477,23 +531,25 @@
     let ultimaTranscripcionMic = "";
     let comandoYaEjecutadoMic = false;
 
-    function esOrdenListaParaDisparar(frase) {
-      const t = String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-      if (!t) return false;
-      if (/(resumen|reporte|novedades|alertas|ver todos|toda la flota|limpiar mapa|limpiar geocerca|cerrar camara|aterrizar|despegar)/.test(t)) return true;
-      if (/(mostrar geocerca|ver geocerca|geocercas|zonas)/.test(t)) return true;
-      if (!t.includes("editar") && buscarMovilEnFlota(t)) return true;
-      return false;
+    function dispararComandoDesdeMic(textoCrudo) {
+      const textoFinal = String(textoCrudo || "").trim();
+      const input = document.getElementById('input-consulta');
+      if (comandoYaEjecutadoMic) return;
+      comandoYaEjecutadoMic = true;
+
+      if (textoFinal) {
+        if (input) input.value = textoFinal;
+        enviarConsultaTexto();
+      } else {
+        hablarWilson("No alcancé a escucharte, jefe. Probá de nuevo.");
+      }
     }
 
-    function finalizarYEjecutarVoz(rec) {
+    function cortarEscuchaMic(rec) {
       clearTimeout(timerSilencioMic);
       clearTimeout(timerTopeMaximoMic);
       timerSilencioMic = null;
       timerTopeMaximoMic = null;
-
-      const textoFinal = ultimaTranscripcionMic.trim();
-      ultimaTranscripcionMic = "";
 
       if (escuchandoAhora) {
         emitirBipMicrofono('fin');
@@ -503,12 +559,14 @@
       const input = document.getElementById('input-consulta');
       if (input) input.placeholder = "pregunte a wilson...";
 
-      try { rec.abort(); } catch (e) {}
+      try {
+        rec.stop();
+      } catch (e) {}
 
-      if (textoFinal && !comandoYaEjecutadoMic) {
-        comandoYaEjecutadoMic = true;
-        if (input) input.value = textoFinal;
-        enviarConsultaTexto();
+      if (ultimaTranscripcionMic.trim()) {
+        const txt = ultimaTranscripcionMic;
+        ultimaTranscripcionMic = "";
+        dispararComandoDesdeMic(txt);
       }
     }
 
@@ -534,8 +592,8 @@
         if (input) { input.value = ''; input.placeholder = "hablá ahora, jefe..."; }
 
         timerTopeMaximoMic = setTimeout(() => {
-          finalizarYEjecutarVoz(rec);
-        }, 3500);
+          cortarEscuchaMic(rec);
+        }, 6000);
       };
 
       rec.onresult = (event) => {
@@ -555,31 +613,44 @@
         if (input) input.value = textoAcumulado;
 
         clearTimeout(timerSilencioMic);
+        clearTimeout(timerTopeMaximoMic);
 
         if (esFinal) {
-          finalizarYEjecutarVoz(rec);
-        } else if (esOrdenListaParaDisparar(textoAcumulado)) {
-          timerSilencioMic = setTimeout(() => {
-            finalizarYEjecutarVoz(rec);
-          }, 300);
+          cortarEscuchaMic(rec);
         } else {
           timerSilencioMic = setTimeout(() => {
-            finalizarYEjecutarVoz(rec);
-          }, 650);
+            cortarEscuchaMic(rec);
+          }, 900);
         }
       };
 
-      rec.onerror = () => {
+      rec.onerror = (ev) => {
         clearTimeout(timerSilencioMic);
         clearTimeout(timerTopeMaximoMic);
+        if (escuchandoAhora) emitirBipMicrofono('fin');
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
+        if (ev && ev.error === 'not-allowed') {
+          hablarWilson("El navegador tiene bloqueado el permiso del micrófono, jefe.");
+        }
       };
 
       rec.onend = () => {
-        finalizarYEjecutarVoz(rec);
+        clearTimeout(timerSilencioMic);
+        clearTimeout(timerTopeMaximoMic);
+        if (escuchandoAhora) {
+          emitirBipMicrofono('fin');
+          escuchandoAhora = false;
+        }
+        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+
+        const txt = ultimaTranscripcionMic.trim();
+        ultimaTranscripcionMic = "";
+        dispararComandoDesdeMic(txt);
       };
 
       return rec;
@@ -590,7 +661,7 @@
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, jefe."); return; }
       if (escuchandoAhora) {
-        finalizarYEjecutarVoz(reconocimientoVoz);
+        cortarEscuchaMic(reconocimientoVoz);
       } else {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         try { reconocimientoVoz.start(); } catch (e) {}
@@ -659,6 +730,9 @@
 
     function actualizarBannerAlertas() {
       const banner = document.getElementById('alerta-banner'), texto = document.getElementById('alerta-texto');
+      const badgeNum = document.getElementById('badge-alertas-num');
+      if (badgeNum) badgeNum.innerText = alertasActuales.length;
+
       if (alertasActuales.length > 0) {
         const a = alertasActuales[alertasActuales.length - 1];
         idAlertaActiva = a.id;
@@ -673,8 +747,8 @@
     async function silenciarAlertaActual() {
       if (!idAlertaActiva) return;
       await sb.from('historico_alertas').update({ estado: 'LEIDA', leida_en: new Date().toISOString() }).eq('id', idAlertaActiva);
-      document.getElementById('alerta-banner').style.display = 'none';
-      idAlertaActiva = null;
+      alertasActuales = alertasActuales.filter(x => x.id !== idAlertaActiva);
+      actualizarBannerAlertas();
       hablarWilson("Alerta silenciada en Supabase, jefe.");
     }
 
@@ -700,7 +774,7 @@
           lng: Number(v.lng),
           velocidad: Number(v.velocidad_kmh || 0),
           estado: v.estado || 'Detenido',
-          bateria: v.bateria || '100%',
+          bateria: (v.bateria && v.bateria !== 'undefined') ? v.bateria : 'N/D',
           combustible: v.combustible || '100%',
           km_dia: Number(v.km_dia || 0),
           km_mes: Number(v.km_mes || 0),
@@ -718,9 +792,9 @@
       const fragmento = document.createDocumentFragment();
 
       moviles.forEach(m => {
-        const vel = m.velocidad;
         const estLow = String(m.estado || "").toLowerCase();
-        const estadoActual = (estLow.includes("movimiento") || estLow.includes("marcha") || vel > 12) ? "En movimiento" : "Detenido";
+        const estadoActual = (estLow.includes("movimiento") || estLow.includes("marcha")) ? "En movimiento" : "Detenido";
+        const vel = (estadoActual === "En movimiento") ? m.velocidad : 0;
         if (estadoActual === "En movimiento") countMov++; else countDet++;
 
         if (!coordenadaValidaRegional(m.lat, m.lng)) return;
@@ -729,7 +803,7 @@
           const prev = estadosPreviosMoviles[m.id];
           if (prev.estado === "Detenido" && estadoActual === "En movimiento") hablarWilson("Atención, jefe: el " + m.nombre + " inició movimiento.");
           else if (prev.estado === "En movimiento" && estadoActual === "Detenido") hablarWilson("Atención, jefe: el " + m.nombre + " lleva más de 7 minutos parado y pasó a detenido.");
-          if (vel > 60 && prev.velocidad <= 60) hablarWilson("Atención: el " + m.nombre + " supera la velocidad habitual con " + vel + " km/h, jefe.");
+          if (estadoActual === "En movimiento" && vel > 65 && prev.velocidad <= 65) hablarWilson("Atención: el " + m.nombre + " supera la velocidad habitual con " + vel + " km/h, jefe.");
         }
         estadosPreviosMoviles[m.id] = { estado: estadoActual, velocidad: vel };
 
@@ -920,6 +994,7 @@
       if (tLow.includes("dron") || tLow.includes("despegar")) { abrirConsolaDron(); hablarWilson("Dron desplegado, jefe."); return; }
       if (tLow.includes("cerrar camara")) { cerrarCamaraMovil(); return; }
       if (tLow.includes("resumen") || tLow.includes("reporte")) { forzarReporteWilson(); return; }
+      if (tLow.includes("alerta") || tLow.includes("novedad")) { togglePanelAlertas(); hablarWilson("Abriendo registro de alertas, jefe."); return; }
       if (tLow.includes("ver todos") || tLow.includes("toda la flota")) {
         movilEnfocadoId = null;
         document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('selected'));
@@ -963,7 +1038,10 @@
         if (tLow.includes("camara") || tLow.includes("video")) { enfocarMovil(movilDirecto, false); abrirCamaraMovil(movilDirecto.nombre, movilDirecto.ip); return; }
         if (tLow.includes("combustible")) { enfocarMovil(movilDirecto, "Combustible del " + movilDirecto.nombre + " al " + movilDirecto.combustible + ", jefe."); return; }
         if (tLow.includes("bateria")) { enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + ", jefe."); return; }
-        enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " está " + movilDirecto.estado + " a " + movilDirecto.velocidad + " kilómetros por hora, batería al " + movilDirecto.bateria + ", jefe.");
+        const estLow = String(movilDirecto.estado || "").toLowerCase();
+        const enMov = estLow.includes("movimiento") || estLow.includes("marcha");
+        const velMostrar = enMov ? movilDirecto.velocidad : 0;
+        enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " está " + (enMov ? "En movimiento" : "Detenido") + " a " + velMostrar + " kilómetros por hora, batería al " + movilDirecto.bateria + ", jefe.");
       } else {
         hablarWilson("No encontré ese móvil o comando, jefe.");
       }
