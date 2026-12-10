@@ -670,6 +670,11 @@
       return digits.startsWith("54") ? digits : ("54" + digits);
     }
 
+    async function refrescarFlotaEnVivo() {
+      const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
+      if (vivos && vivos.length > 0) renderizarFlota(vivos);
+    }
+
     async function cargarDatosInicialesSupabase() {
       const [resMaestros, resVivos, resGeos, resAlertas] = await Promise.all([
         sb.from('flota_maestra').select('*'),
@@ -704,8 +709,7 @@
     function suscribirRealtimeSupabase() {
       sb.channel('bunker-er9-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
-          const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
-          if (vivos) renderizarFlota(vivos);
+          await refrescarFlotaEnVivo();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
           const { data: alertas } = await sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE');
@@ -718,6 +722,9 @@
             badge.innerText = status === 'SUBSCRIBED' ? 'V8 LIVE ●' : 'CONECTANDO';
           }
         });
+
+      // Polling de respaldo cada 8 segundos para garantizar fluidez continua
+      setInterval(refrescarFlotaEnVivo, 8000);
     }
 
     function actualizarBannerAlertas() {
@@ -759,13 +766,17 @@
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
         const m = maestrosMap[v.id_canonico] || {};
+        const estRawLow = String(v.estado || "").toLowerCase();
+        const estadoNormalizado = (estRawLow.includes("movimiento") || estRawLow.includes("marcha")) ? "En movimiento" : "Detenido";
+        const velNormalizada = (estadoNormalizado === "En movimiento") ? Number(v.velocidad_kmh || 0) : 0;
+
         return {
           id: v.id_canonico,
           nombre: v.nombre || m.nombre || v.id_canonico,
           lat: Number(v.lat),
           lng: Number(v.lng),
-          velocidad: Number(v.velocidad_kmh || 0),
-          estado: v.estado || 'Detenido',
+          velocidad: velNormalizada,
+          estado: estadoNormalizado,
           bateria: (v.bateria && v.bateria !== 'undefined') ? v.bateria : 'N/D',
           combustible: v.combustible || '100%',
           km_dia: Number(v.km_dia || 0),
@@ -784,9 +795,8 @@
       const fragmento = document.createDocumentFragment();
 
       moviles.forEach(m => {
-        const estLow = String(m.estado || "").toLowerCase();
-        const estadoActual = (estLow.includes("movimiento") || estLow.includes("marcha")) ? "En movimiento" : "Detenido";
-        const vel = (estadoActual === "En movimiento") ? m.velocidad : 0;
+        const estadoActual = m.estado;
+        const vel = m.velocidad;
         if (estadoActual === "En movimiento") countMov++; else countDet++;
 
         if (!coordenadaValidaRegional(m.lat, m.lng)) return;
@@ -840,7 +850,10 @@
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, jefe.");
+        const txtIni = countMov > 0
+          ? ("Tenemos " + moviles.length + " móviles en línea y " + countMov + " en movimiento, jefe.")
+          : ("Tenemos " + moviles.length + " móviles en línea, todos detenidos por ahora, jefe.");
+        hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". " + txtIni);
       }
     }
 
@@ -987,8 +1000,10 @@
     }
 
     function forzarReporteWilson() {
-      const enMarcha = flotaActual.filter(m => String(m.estado).toLowerCase().includes("movimiento"));
-      const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
+      const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
+      const txtMarcha = enMarcha.length > 0
+        ? (enMarcha.length + " unidades en movimiento: " + enMarcha.map(m => m.nombre + " a " + m.velocidad + " kilómetros por hora").join(", ") + ".")
+        : "Toda la flota se encuentra detenida.";
       hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
 
@@ -1044,7 +1059,7 @@
         return;
       }
 
-      // 2. EDITAR RADIO DE GEOCERCA (acepta "geocerca" o "cerca" o respuesta directa en metros si ya elegiste la geocerca)
+      // 2. EDITAR RADIO DE GEOCERCA
       const esComandoEditarGeo = (tLow.includes("editar") || tLow.includes("modificar") || tLow.includes("cambiar") || tLow.includes("radio")) &&
         (tLow.includes("geocerca") || tLow.includes("cerca") || tLow.includes("zona"));
       const esRespuestaMetrosPendiente = (geocercaEnEdicionIdx !== null) && (tLow.includes("metro") || /^\d+$/.test(tLow));
@@ -1117,10 +1132,7 @@
         if (tLow.includes("camara") || tLow.includes("video")) { enfocarMovil(movilDirecto, false); abrirCamaraMovil(movilDirecto.nombre, movilDirecto.ip); return; }
         if (tLow.includes("combustible")) { enfocarMovil(movilDirecto, "Combustible del " + movilDirecto.nombre + " al " + movilDirecto.combustible + ", jefe."); return; }
         if (tLow.includes("bateria")) { enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + ", jefe."); return; }
-        const estLow = String(movilDirecto.estado || "").toLowerCase();
-        const enMov = estLow.includes("movimiento") || estLow.includes("marcha");
-        const velMostrar = enMov ? movilDirecto.velocidad : 0;
-        enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " está " + (enMov ? "En movimiento" : "Detenido") + " a " + velMostrar + " kilómetros por hora, batería al " + movilDirecto.bateria + ", jefe.");
+        enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " está " + movilDirecto.estado + " a " + movilDirecto.velocidad + " kilómetros por hora, batería al " + movilDirecto.bateria + ", jefe.");
       } else {
         hablarWilson("No encontré ese móvil o comando, jefe.");
       }
