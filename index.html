@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>sistema er9 - control de flota y dron v8 cloud</title>
+  <title>Sistema ER9 - Control de Flota y Dron V8 Cloud</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,46 +17,89 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-main); height: 100vh; width: 100vw; display: flex; flex-direction: row; overflow: hidden; }
     .mapa-modo-noche { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7); }
-    #sidebar { width: 340px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
-    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; }
+    #sidebar { width: 350px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
+    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+    .header-panel.wilson-hablando-panel { border-bottom-color: #C084FC; box-shadow: inset 0 -2px 18px rgba(139, 92, 246, 0.45), 0 4px 20px rgba(6, 182, 212, 0.25); }
+
     .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
     .title-row h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent-cyan); }
-    .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+
+    .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
+    .wilson-badge.hablando-neon {
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0.55) 0%, rgba(6, 182, 212, 0.45) 100%);
+      border: 1.5px solid #E879F9;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px #A855F7, 0 0 24px rgba(168, 85, 247, 0.85), 0 0 34px rgba(6, 182, 212, 0.65);
+      transform: scale(1.04);
+      animation: neonHablando 0.75s infinite alternate;
+    }
+    @keyframes neonHablando {
+      0% { box-shadow: 0 0 10px #A855F7, 0 0 20px rgba(168, 85, 247, 0.75); }
+      100% { box-shadow: 0 0 16px #E879F9, 0 0 30px rgba(192, 132, 252, 0.95), 0 0 38px rgba(34, 211, 238, 0.75); }
+    }
+
     .wilson-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-wilson); box-shadow: 0 0 6px var(--accent-wilson); animation: pulse 1.5s infinite; }
+    .wilson-badge.hablando-neon .wilson-dot {
+      width: 8px; height: 8px;
+      background-color: #22D3EE;
+      box-shadow: 0 0 10px #22D3EE, 0 0 18px #E879F9;
+      animation: none;
+    }
+
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
     .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
     .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.9); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 115px; }
     .caja-consulta-wilson input::placeholder { color: var(--text-muted); }
     .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-enviar-consulta:hover { background: #7C3AED; box-shadow: 0 0 8px var(--accent-wilson); }
+
+    /* Micrófono en rojo neón al escuchar */
     .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
-    .btn-mic-wilson.escuchando { background: var(--accent-red); border-color: #FCA5A5; color: #FFFFFF; animation: latidoMic 1s infinite; }
-    @keyframes latidoMic { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); } 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-    #wilson-comandos-panel { display: none; background: rgba(139, 92, 246, 0.12); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.7rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
-    #wilson-comandos-panel.visible { display: flex; }
-    .wilson-cmd-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #C4B5FD; border-bottom: 1px solid rgba(139, 92, 246, 0.35); padding-bottom: 4px; }
-    .wilson-cmd-lista { display: flex; flex-direction: column; gap: 4px; line-height: 1.35; }
-    .wilson-cmd-item b { color: #06B6D4; }
+    .btn-mic-wilson.escuchando {
+      background: #DC2626;
+      border: 1.5px solid #FCA5A5;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px #EF4444, 0 0 24px rgba(239, 68, 68, 0.9);
+      animation: latidoMicRojo 0.9s infinite;
+    }
+    @keyframes latidoMicRojo {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9), 0 0 12px #EF4444; }
+      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0), 0 0 20px #EF4444; }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 12px #EF4444; }
+    }
+
+    /* Burbuja de transcripción y comandos en vivo con neón fuerte cuando habla Wilson */
+    #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; transition: all 0.18s ease; }
+    #wilson-burbuja-box.visible { display: flex; }
+    #wilson-burbuja-box.hablando-neon {
+      background: rgba(88, 28, 135, 0.32);
+      border: 1.5px solid #E879F9;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.85), 0 0 28px rgba(6, 182, 212, 0.45);
+    }
+    .burbuja-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 1px solid rgba(139, 92, 246, 0.35); padding-bottom: 4px; }
+    .burbuja-titulo { font-weight: 800; color: #C4B5FD; display: flex; align-items: center; gap: 5px; }
+    #wilson-burbuja-box.hablando-neon .burbuja-titulo { color: #F5D0FE; text-shadow: 0 0 10px #E879F9; }
+    .burbuja-texto-vivo { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #FFFFFF; background: rgba(11, 15, 25, 0.65); padding: 5px 7px; border-radius: 5px; border: 1px dashed rgba(196, 181, 253, 0.45); min-height: 24px; word-break: break-word; }
+    #wilson-burbuja-box.hablando-neon .burbuja-texto-vivo { border-color: #22D3EE; box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.35); }
+    .burbuja-comandos-lista { display: flex; flex-direction: column; gap: 4px; line-height: 1.35; }
+    .burbuja-cmd-item b { color: #06B6D4; }
+
+    #seguimiento-banner { display: none; background: rgba(6, 182, 212, 0.16); border: 1px solid var(--accent-cyan); color: #CFFAFE; padding: 5px 9px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 6px; }
+    #seguimiento-banner.visible { display: flex; }
+    .btn-stop-seg { background: var(--accent-cyan); color: #000; border: none; border-radius: 4px; padding: 2px 7px; font-size: 0.63rem; font-weight: 800; cursor: pointer; }
+
     #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); color: #FFFFFF; padding: 7px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
     .alerta-icono-campana { display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #FEE2E2; animation: repiqueCampana 1s infinite ease-in-out; }
     @keyframes repiqueCampana { 0% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
     .alerta-cuerpo { display: flex; align-items: center; gap: 8px; flex: 1; }
     .btn-desactivar-alerta { background: #FFFFFF; color: #B91C1C; border: none; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.66rem; white-space: nowrap; }
-    .controles-superiores-row { display: flex; gap: 5px; align-items: center; }
+    .controles-superiores-row { display: flex; gap: 6px; align-items: center; }
     .fecha-filter-box { flex: 1; display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; }
     .fecha-filter-box label { font-size: 0.68rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px; }
     .fecha-filter-box input[type="date"] { background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700; outline: none; color-scheme: dark; }
-    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-toggle-dron-master { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-drone); color: var(--accent-drone); padding: 4px 9px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
     .btn-toggle-dron-master.activo { background: var(--accent-drone); color: #000; }
-    .btn-toggle-alertas { position: relative; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); color: #FCA5A5; padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .btn-toggle-alertas.activo { background: var(--accent-red); color: #FFF; }
-    .badge-alertas-count { background: var(--accent-red); color: #FFF; font-size: 0.58rem; font-weight: 800; padding: 1px 5px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; }
-    #panel-historial-alertas { display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid var(--accent-red); border-radius: 8px; padding: 8px; font-size: 0.68rem; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
-    #panel-historial-alertas.visible { display: flex; }
-    .alerta-hist-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #FCA5A5; border-bottom: 1px solid rgba(239, 68, 68, 0.35); padding-bottom: 4px; }
-    .alerta-hist-item { background: rgba(17, 24, 39, 0.85); border-left: 3px solid var(--accent-red); padding: 5px 7px; border-radius: 4px; display: flex; flex-direction: column; gap: 2px; }
-    .alerta-hist-item.leida { border-left-color: var(--text-muted); opacity: 0.7; }
     .drone-command-panel { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-drone); border-radius: 6px; padding: 7px; display: none; flex-direction: column; gap: 5px; }
     .drone-command-panel.visible { display: flex; }
     .drone-command-title { font-size: 0.68rem; font-weight: 800; color: var(--accent-drone); display: flex; align-items: center; justify-content: space-between; text-transform: uppercase; }
@@ -70,6 +113,7 @@
     #lista-moviles { flex: 1 1 auto; overflow-y: auto !important; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
     .card-movil { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
     .card-movil.selected { border-color: var(--accent-cyan); background-color: #1E293B; }
+    .card-movil.siguiendo { border-color: #38BDF8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.35); }
     .card-top { display: flex; justify-content: space-between; align-items: center; }
     .movil-nombre { font-weight: 700; font-size: 0.85rem; color: #FFF; }
     .movil-id { font-size: 0.63rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
@@ -121,28 +165,37 @@
 </head>
 <body>
   <div id="sidebar">
-    <div class="header-panel">
+    <div class="header-panel" id="header-panel-wilson">
       <div class="title-row">
         <div style="display:flex; align-items:center; gap:5px;">
-          <h1>sistema er9</h1>
+          <h1>Sistema ER9</h1>
           <span class="cloud-badge" id="estado-nube">V8 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
           <input type="text" id="input-consulta" placeholder="pregunte a wilson..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
           <button class="btn-mic-wilson" id="btn-mic-wilson" onclick="toggleMicrofonoWilson()" title="hablar con wilson"><i class="fa-solid fa-microphone"></i></button>
           <button class="btn-enviar-consulta" onclick="enviarConsultaTexto()" title="enviar a wilson"><i class="fa-solid fa-paper-plane"></i></button>
-          <div class="wilson-badge" onclick="audioDesbloqueado = true; if ('speechSynthesis' in window) window.speechSynthesis.resume(); forzarReporteWilson();">
+          <div class="wilson-badge" id="wilson-badge-neon" onclick="audioDesbloqueado = true; if ('speechSynthesis' in window) window.speechSynthesis.resume(); forzarReporteWilson();">
             <span class="wilson-dot"></span><span>wilson</span><i class="fa-solid fa-volume-high"></i>
           </div>
         </div>
       </div>
 
-      <div id="wilson-comandos-panel">
-        <div class="wilson-cmd-header">
-          <span><i class="fa-solid fa-list-ul"></i> comandos de voz wilson</span>
-          <button onclick="cerrarListaComandosWilson()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+      <div id="wilson-burbuja-box">
+        <div class="burbuja-top">
+          <span class="burbuja-titulo" id="burbuja-titulo"><i class="fa-solid fa-comment-dots"></i> burbuja wilson</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button onclick="mostrarListaComandosWilson(false)" style="background: transparent; border: 1px solid rgba(196,181,253,0.45); color: #DDD6FE; border-radius: 4px; padding: 1px 6px; font-size: 0.62rem; cursor: pointer;">comandos</button>
+            <button onclick="cerrarBurbujaWilson()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+          </div>
         </div>
-        <div class="wilson-cmd-lista" id="wilson-cmd-lista-contenido"></div>
+        <div class="burbuja-texto-vivo" id="burbuja-transcripcion">Esperando orden...</div>
+        <div class="burbuja-comandos-lista" id="burbuja-comandos-contenido" style="display:none;"></div>
+      </div>
+
+      <div id="seguimiento-banner">
+        <span id="seguimiento-texto"><i class="fa-solid fa-location-crosshairs"></i> Siguiendo móvil</span>
+        <button class="btn-stop-seg" onclick="detenerSeguimientoMovil(true)">dejar de seguir</button>
       </div>
 
       <div id="alerta-banner">
@@ -158,18 +211,7 @@
           <label for="input-fecha-filtro"><i class="fa-regular fa-calendar-days"></i> dia:</label>
           <input type="date" id="input-fecha-filtro" onchange="alCambiarFechaFiltro()" />
         </div>
-        <button class="btn-toggle-alertas" id="btn-toggle-alertas" onclick="togglePanelAlertas()" title="ver historial de alertas">
-          <i class="fa-solid fa-bell"></i> <span class="badge-alertas-count" id="badge-alertas-num">0</span>
-        </button>
         <button class="btn-toggle-dron-master" id="btn-master-dron" onclick="toggleConsolaDron()"><i class="fa-solid fa-helicopter"></i> dron</button>
-      </div>
-
-      <div id="panel-historial-alertas">
-        <div class="alerta-hist-header">
-          <span><i class="fa-solid fa-triangle-exclamation"></i> registro de alertas</span>
-          <button onclick="cerrarPanelAlertas()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div id="lista-historial-alertas" style="display:flex; flex-direction:column; gap:5px;"></div>
       </div>
 
       <div class="drone-command-panel" id="panel-comandos-dron">
@@ -231,7 +273,7 @@
 
     <div id="ruta-info-panel">
       <div class="ruta-info-header">
-        <span id="ruta-titulo-movil">📍 recorrido trazado</span>
+        <span id="ruta-titulo-movil">recorrido trazado</span>
         <button class="btn-cerrar-ruta" onclick="limpiarRutaMapa()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="ruta-leyenda-dias" class="leyenda-dias"></div>
@@ -246,7 +288,7 @@
 
     function sanitizar(texto) {
       const div = document.createElement('div');
-      div.textContent = String(texto ?? "");
+      div.textContent = texto;
       return div.innerHTML;
     }
 
@@ -255,9 +297,9 @@
     const capaNoche = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-modo-noche' });
     const capaSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] });
 
-    const map = L.map('map', { zoomControl: false, layers: [capaSatelite] }).setView([-26.80, -65.08], 11);
+    const map = L.map('map', { zoomControl: false, layers: [capaSatelite], preferCanvas: true }).setView([-26.80, -65.08], 11);
     L.control.zoom({ position: 'topright' }).addTo(map);
-    L.control.layers({ "🛰️ satelital": capaSatelite, "☀️ dia": capaDia, "🌙 noche": capaNoche }, null, { position: 'topright', collapsed: true }).addTo(map);
+    L.control.layers({ "satelital": capaSatelite, "dia": capaDia, "noche": capaNoche }, null, { position: 'topright', collapsed: true }).addTo(map);
 
     const sidebarEl = document.getElementById('sidebar');
     const listaMovilesEl = document.getElementById('lista-moviles');
@@ -268,84 +310,79 @@
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
-    let maestrosMap = {}, flotaActual = [], alertasActuales = [], historialAlertasTodos = [], geocercasActuales = [];
-    let capaGeocercas = null, estadosPreviosMoviles = {}, primeraVez = true;
-    let movilEnfocadoId = null, capaRutaActual = null, movilRutaActiva = null;
-    let idAlertaActiva = null, escuchandoAhora = false;
-    let geocercaEnEdicionIdx = null;
+    let maestrosMap = {}, flotaActual = [], alertasActuales = [], geocercasActuales = [];
+    let capaGeocercas = null, estadosPreviosMoviles = {}, ultimoAvisoEstadoTs = {}, primeraVez = true;
+    let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
+    let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
     window.locucionActual = null;
 
+    function setEstadoNeonWilson(activo) {
+      wilsonHablando = Boolean(activo);
+      document.getElementById('wilson-badge-neon')?.classList.toggle('hablando-neon', wilsonHablando);
+      document.getElementById('wilson-burbuja-box')?.classList.toggle('hablando-neon', wilsonHablando);
+      document.getElementById('header-panel-wilson')?.classList.toggle('wilson-hablando-panel', wilsonHablando);
+    }
+
     const LISTA_COMANDOS_VOZ = [
-      { cat: "flota", ej: "\"resumen\" / \"reporte\" / \"ver todos\"" },
-      { cat: "novedades", ej: "\"novedades\" / \"alertas\"" },
-      { cat: "ubicar", ej: "\"movil 4\" / \"scania azul\" / \"auditor\"" },
-      { cat: "telemetria", ej: "\"combustible movil 5\" / \"bateria\" / \"kilometros hoy\"" },
-      { cat: "rutas", ej: "\"ruta movil 4\" / \"limpiar mapa\"" },
-      { cat: "geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 2 500 metros\" / \"asignar movil 4 a geocerca 2\"" },
-      { cat: "camaras", ej: "\"camara movil 4\" / \"cerrar camara\"" },
-      { cat: "dron", ej: "\"despegar dron\" / \"aterrizar dron\"" }
+      { cat: "flota", ej: "\"resumen\" / \"reporte\" / \"ver todos\" / \"camiones\"" },
+      { cat: "novedades", ej: "\"novedades\" / \"alertas\" / \"novedades movil 5\"" },
+      { cat: "ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\"" },
+      { cat: "seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"dejar de seguir\"" },
+      { cat: "telemetria", ej: "\"combustible movil 5\" / \"bateria\" / \"kilometros hoy\" / \"ficha movil 4\"" },
+      { cat: "rutas", ej: "\"ruta movil 4\" / \"ruta movil 4 ayer\" / \"limpiar mapa\"" },
+      { cat: "geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
+      { cat: "camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\"" },
+      { cat: "dron", ej: "\"despegar dron\" / \"dron movil 5\" / \"aterrizar dron\"" },
+      { cat: "contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\"" }
     ];
 
-    function mostrarListaComandosWilson() {
-      const panel = document.getElementById('wilson-comandos-panel');
-      const cont = document.getElementById('wilson-cmd-lista-contenido');
-      if (panel && cont) {
-        cont.innerHTML = LISTA_COMANDOS_VOZ.map(c => '<div class="wilson-cmd-item"><b>' + c.cat + ':</b> ' + c.ej + '</div>').join('');
-        panel.classList.add('visible');
-      }
-      hablarWilson("Te muestro los comandos disponibles en pantalla, jefe.");
-    }
-    function cerrarListaComandosWilson() { document.getElementById('wilson-comandos-panel')?.classList.remove('visible'); }
-
-    async function abrirYLeerNovedades() {
-      const p = document.getElementById('panel-historial-alertas');
-      if (p) p.classList.add('visible');
-      document.getElementById('btn-toggle-alertas')?.classList.add('activo');
-
-      const { data } = await sb.from('historico_alertas').select('*').order('creado_en', { ascending: false }).limit(25);
-      historialAlertasTodos = data || [];
-      renderizarHistorialAlertas();
-
-      const pendientes = historialAlertasTodos.filter(a => String(a.estado).toUpperCase() === 'PENDIENTE');
-      if (pendientes.length > 0) {
-        const ult = pendientes[0];
-        hablarWilson("Tenés " + pendientes.length + " alertas pendientes, jefe. La última es del " + (ult.nombre_movil || ult.id_canonico) + ": " + ult.tipo_evento + ", " + ult.detalle + ".");
-      } else if (historialAlertasTodos.length > 0) {
-        hablarWilson("Cero alertas pendientes en este momento, jefe. Te dejo el historial reciente en pantalla.");
-      } else {
-        hablarWilson("Todo en orden, jefe. No hay alertas registradas.");
+    function abrirBurbujaTranscripcion(texto, mostrarComandos = false) {
+      const box = document.getElementById('wilson-burbuja-box');
+      const live = document.getElementById('burbuja-transcripcion');
+      const cmdBox = document.getElementById('burbuja-comandos-contenido');
+      if (box) box.classList.add('visible');
+      if (live && texto !== undefined) live.innerText = texto;
+      if (cmdBox && mostrarComandos) {
+        cmdBox.innerHTML = LISTA_COMANDOS_VOZ.map(c => '<div class="burbuja-cmd-item"><b>' + sanitizar(c.cat) + ':</b> ' + sanitizar(c.ej) + '</div>').join('');
+        cmdBox.style.display = 'flex';
       }
     }
 
-    async function togglePanelAlertas() {
-      const p = document.getElementById('panel-historial-alertas');
-      if (!p) return;
-      if (p.classList.contains('visible')) {
-        cerrarPanelAlertas();
-      } else {
-        await abrirYLeerNovedades();
-      }
+    function mostrarListaComandosWilson(conVoz = true) {
+      abrirBurbujaTranscripcion(undefined, true);
+      if (conVoz) hablarWilson("Te muestro los comandos disponibles en la burbuja, jefe.");
     }
-    function cerrarPanelAlertas() {
-      document.getElementById('panel-historial-alertas')?.classList.remove('visible');
-      document.getElementById('btn-toggle-alertas')?.classList.remove('activo');
+
+    function cerrarBurbujaWilson() {
+      const box = document.getElementById('wilson-burbuja-box');
+      const cmdBox = document.getElementById('burbuja-comandos-contenido');
+      if (cmdBox) cmdBox.style.display = 'none';
+      if (box) box.classList.remove('visible');
     }
-    function renderizarHistorialAlertas() {
-      const cont = document.getElementById('lista-historial-alertas');
-      if (!cont) return;
-      if (!historialAlertasTodos.length) {
-        cont.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:6px;">Sin alertas registradas en Supabase.</div>';
-        return;
+
+    function activarSeguimientoMovil(m) {
+      if (!m) return;
+      movilSeguimientoId = m.id;
+      movilEnfocadoId = m.id;
+      const banner = document.getElementById('seguimiento-banner');
+      const txt = document.getElementById('seguimiento-texto');
+      if (banner) banner.classList.add('visible');
+      if (txt) txt.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Siguiendo ' + sanitizar(m.nombre) + ' (sin dron)';
+      document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('siguiendo', 'selected'));
+      const card = document.getElementById('card-' + m.id);
+      if (card) card.classList.add('siguiendo', 'selected');
+      if (coordenadaValidaRegional(m.lat, m.lng)) {
+        map.panTo([m.lat, m.lng], { animate: true, duration: 0.6 });
       }
-      cont.innerHTML = historialAlertasTodos.map(a => {
-        const esPend = String(a.estado).toUpperCase() === 'PENDIENTE';
-        const fechaStr = a.creado_en ? new Date(a.creado_en).toLocaleString('es-AR') : '';
-        return '<div class="alerta-hist-item ' + (esPend ? '' : 'leida') + '">' +
-          '<div style="display:flex; justify-content:space-between;"><b>' + sanitizar(a.nombre_movil || a.id_canonico) + ' · ' + sanitizar(a.tipo_evento) + '</b><span style="font-size:0.6rem; color:' + (esPend ? '#F87171' : '#9CA3AF') + ';">' + sanitizar(a.estado) + '</span></div>' +
-          '<div>' + sanitizar(a.detalle) + '</div>' +
-          '<div style="font-size:0.58rem; color:var(--text-muted);">' + sanitizar(fechaStr) + '</div>' +
-          '</div>';
-      }).join('');
+      hablarWilson("Siguiendo al " + m.nombre + " en el mapa sin desplegar el dron, jefe.");
+    }
+
+    function detenerSeguimientoMovil(conVoz = true) {
+      movilSeguimientoId = null;
+      const banner = document.getElementById('seguimiento-banner');
+      if (banner) banner.classList.remove('visible');
+      document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('siguiendo'));
+      if (conVoz) hablarWilson("Seguimiento de móvil detenido, jefe.");
     }
 
     document.getElementById('input-fecha-filtro').value = new Date().toLocaleDateString('en-CA');
@@ -459,64 +496,48 @@
       hablarWilson("Transmisión cerrada, jefe.");
     }
 
-    let audioCtxWilson = null;
-    function emitirBipMicrofono(tipo) {
+    function emitirBipMic(frecuencia = 920, duracion = 0.08) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        if (!audioCtxWilson) audioCtxWilson = new AudioCtx();
-        if (audioCtxWilson.state === 'suspended') audioCtxWilson.resume();
-
-        const t0 = audioCtxWilson.currentTime;
-        const osc = audioCtxWilson.createOscillator();
-        const gain = audioCtxWilson.createGain();
-        osc.type = 'triangle';
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(frecuencia, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duracion);
         osc.connect(gain);
-        gain.connect(audioCtxWilson.destination);
-
-        if (tipo === 'inicio') {
-          osc.frequency.setValueAtTime(700, t0);
-          osc.frequency.setValueAtTime(1050, t0 + 0.11);
-          gain.gain.setValueAtTime(0.45, t0);
-          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.26);
-          osc.start(t0);
-          osc.stop(t0 + 0.27);
-        } else {
-          osc.frequency.setValueAtTime(440, t0);
-          gain.gain.setValueAtTime(0.3, t0);
-          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.16);
-          osc.start(t0);
-          osc.stop(t0 + 0.17);
-        }
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duracion);
       } catch (e) {}
     }
 
     let audioDesbloqueado = false, textoPendienteVoz = null, vozArgentinaElegida = null, reconocimientoVoz = null;
 
-    function desbloquearVozWilson(iniciarMic = false) {
-      if (audioDesbloqueado) return;
-      audioDesbloqueado = true;
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.resume();
-        const warm = new SpeechSynthesisUtterance("");
-        warm.volume = 0;
-        window.speechSynthesis.speak(warm);
-      }
-      if (textoPendienteVoz && !iniciarMic) {
-        const t = textoPendienteVoz; textoPendienteVoz = null; ejecutarLocucion(t);
-      }
+    function seleccionarMejorVozArgentina(lista) {
+      if (!lista || lista.length === 0) return null;
+      const esVozMujer = (v) => /elena|sabina|paulina|monica|laura|helena|sofia|valentina|camila|female|mujer|woman/i.test(String(v.name || ""));
+      const esVozVaron = (v) => /tomas|tomás|pablo|raul|raúl|alvaro|álvaro|jorge|carlos|diego|mateo|male|hombre|varon|varón/i.test(String(v.name || ""));
+      const arVarones = lista.filter(v => {
+        const l = String(v.lang || "").toLowerCase().replace('_', '-');
+        return (l === 'es-ar' || l.startsWith('es-ar')) && !esVozMujer(v);
+      });
+      if (arVarones.length > 0) return arVarones.find(v => esVozVaron(v)) || arVarones[0];
+      const esVarones = lista.filter(v => {
+        const l = String(v.lang || "").toLowerCase().replace('_', '-');
+        return l.startsWith('es') && !l.includes('es-es') && esVozVaron(v) && !esVozMujer(v);
+      });
+      if (esVarones.length > 0) return esVarones[0];
+      return lista.find(v => String(v.lang || "").toLowerCase().replace('_', '-').startsWith('es-ar')) || lista.find(v => String(v.lang || "").toLowerCase().startsWith('es')) || null;
     }
-    document.addEventListener('pointerdown', () => desbloquearVozWilson(false), { passive: true });
 
     function cargarVocesDisponibles() {
       if ('speechSynthesis' in window) {
         const lista = window.speechSynthesis.getVoices();
-        if (lista.length > 0) {
-          vozArgentinaElegida =
-            lista.find(v => String(v.lang).toLowerCase().startsWith('es-ar')) ||
-            lista.find(v => String(v.lang).toLowerCase().startsWith('es-419')) ||
-            lista.find(v => String(v.lang).toLowerCase().startsWith('es')) ||
-            null;
+        if (lista && lista.length > 0) {
+          vozArgentinaElegida = seleccionarMejorVozArgentina(lista);
         }
       }
     }
@@ -525,51 +546,47 @@
       window.speechSynthesis.onvoiceschanged = cargarVocesDisponibles;
     }
 
+    function desbloquearVozWilson(iniciarMic = false) {
+      if (audioDesbloqueado) return;
+      audioDesbloqueado = true;
+      if ('speechSynthesis' in window) window.speechSynthesis.resume();
+      if (textoPendienteVoz && !iniciarMic) {
+        const t = textoPendienteVoz; textoPendienteVoz = null; ejecutarLocucion(t);
+      }
+    }
+    document.addEventListener('pointerdown', () => desbloquearVozWilson(false), { passive: true });
+
     function ejecutarLocucion(textoLimpio) {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window)) {
+        setEstadoNeonWilson(true);
+        setTimeout(() => setEstadoNeonWilson(false), 1800);
+        return;
+      }
       if (!audioDesbloqueado) textoPendienteVoz = textoLimpio;
+      if (!vozArgentinaElegida) cargarVocesDisponibles();
       window.speechSynthesis.cancel();
       window.speechSynthesis.resume();
       window.locucionActual = new SpeechSynthesisUtterance(textoLimpio);
       window.locucionActual.lang = vozArgentinaElegida ? vozArgentinaElegida.lang : 'es-AR';
-      window.locucionActual.rate = 1.1;
-      window.locucionActual.pitch = 0.95;
+      window.locucionActual.rate = 1.05;
+      window.locucionActual.pitch = vozArgentinaElegida ? 0.94 : 0.86;
       if (vozArgentinaElegida) window.locucionActual.voice = vozArgentinaElegida;
+
+      window.locucionActual.onstart = () => setEstadoNeonWilson(true);
+      window.locucionActual.onend = () => setEstadoNeonWilson(false);
+      window.locucionActual.onerror = () => setEstadoNeonWilson(false);
+
+      setEstadoNeonWilson(true);
       window.speechSynthesis.speak(window.locucionActual);
     }
 
-    function hablarWilson(textoOriginal) {
+    function hablarWilson(textoOriginal, esAlertaEstado = false) {
       const textoLimpio = String(textoOriginal || "").replace(/[{}"'\n\r\[\]]/g, " ").trim();
-      if (textoLimpio) ejecutarLocucion(textoLimpio);
-    }
-
-    // === MICRÓFONO COMPATIBLE CON CHROME NOTEBOOK Y ANDROID ===
-    let timerSilencioMic = null;
-    let textoCapturadoMic = "";
-    let ejecutadoEnEsteTurnoMic = false;
-
-    function cerrarYEjecutarMic(rec) {
-      clearTimeout(timerSilencioMic);
-      timerSilencioMic = null;
-
-      if (escuchandoAhora) {
-        emitirBipMicrofono('fin');
-        escuchandoAhora = false;
+      if (!textoLimpio) return;
+      if (esAlertaEstado && ('speechSynthesis' in window) && window.speechSynthesis.speaking) {
+        return;
       }
-      document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
-      const input = document.getElementById('input-consulta');
-      if (input) input.placeholder = "pregunte a wilson...";
-
-      const textoAProcesar = textoCapturadoMic.trim();
-      textoCapturadoMic = "";
-
-      try { rec.stop(); } catch (e) {}
-
-      if (textoAProcesar && !ejecutadoEnEsteTurnoMic) {
-        ejecutadoEnEsteTurnoMic = true;
-        if (input) input.value = textoAProcesar;
-        enviarConsultaTexto();
-      }
+      ejecutarLocucion(textoLimpio);
     }
 
     function inicializarReconocimientoVoz() {
@@ -577,74 +594,59 @@
       if (!SpeechRecognition) return null;
       const rec = new SpeechRecognition();
       rec.lang = 'es-AR';
-      rec.continuous = true;
+      rec.continuous = false;
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
 
       rec.onstart = () => {
         escuchandoAhora = true;
-        ejecutadoEnEsteTurnoMic = false;
-        textoCapturadoMic = "";
-        clearTimeout(timerSilencioMic);
-
-        emitirBipMicrofono('inicio');
+        ordenEjecutadaEnTurno = false;
+        setEstadoNeonWilson(false);
+        emitirBipMic(920, 0.08);
         document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, jefe..."; }
+        abrirBurbujaTranscripcion("Escuchando... hablá ahora, jefe.", false);
       };
 
       rec.onresult = (event) => {
+        if (ordenEjecutadaEnTurno) return;
         let parcial = "";
-        let final = "";
-        for (let i = 0; i < event.results.length; i++) {
-          const tramo = event.results[i][0].transcript;
-          if (event.results[i].isFinal) final += tramo + " ";
-          else parcial += tramo;
+        let finalTexto = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = String(event.results[i][0].transcript || "").trim();
+          if (event.results[i].isFinal) finalTexto += (finalTexto ? " " : "") + t;
+          else parcial += (parcial ? " " : "") + t;
         }
-        const combinado = (final + parcial).trim();
-        if (!combinado) return;
-
-        textoCapturadoMic = combinado;
+        const visible = (finalTexto || parcial).trim();
         const input = document.getElementById('input-consulta');
-        if (input) input.value = combinado;
+        if (input && visible) input.value = visible;
+        if (visible) abrirBurbujaTranscripcion(visible + (finalTexto ? "" : " ..."), false);
 
-        clearTimeout(timerSilencioMic);
-        timerSilencioMic = setTimeout(() => {
-          cerrarYEjecutarMic(rec);
-        }, 1100);
-      };
-
-      rec.onerror = (ev) => {
-        clearTimeout(timerSilencioMic);
-        if (escuchandoAhora) emitirBipMicrofono('fin');
-        escuchandoAhora = false;
-        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
-        const input = document.getElementById('input-consulta');
-        if (input) input.placeholder = "pregunte a wilson...";
-        if (ev && ev.error === 'not-allowed') {
-          hablarWilson("Chrome tiene bloqueado el micrófono en esta página, jefe.");
-        }
-      };
-
-      rec.onend = () => {
-        clearTimeout(timerSilencioMic);
-        if (escuchandoAhora) {
-          emitirBipMicrofono('fin');
-          escuchandoAhora = false;
-        }
-        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
-        const input = document.getElementById('input-consulta');
-        if (input) input.placeholder = "pregunte a wilson...";
-
-        const pendiente = textoCapturadoMic.trim();
-        textoCapturadoMic = "";
-        if (pendiente && !ejecutadoEnEsteTurnoMic) {
-          ejecutadoEnEsteTurnoMic = true;
-          if (input) input.value = pendiente;
+        if (finalTexto.trim()) {
+          ordenEjecutadaEnTurno = true;
           enviarConsultaTexto();
         }
       };
 
+      rec.onerror = () => {
+        escuchandoAhora = false;
+        emitirBipMic(520, 0.08);
+        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+      };
+
+      rec.onend = () => {
+        escuchandoAhora = false;
+        emitirBipMic(520, 0.08);
+        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+        if (!ordenEjecutadaEnTurno && input && input.value.trim().length > 1) {
+          ordenEjecutadaEnTurno = true;
+          enviarConsultaTexto();
+        }
+      };
       return rec;
     }
 
@@ -653,10 +655,12 @@
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, jefe."); return; }
       if (escuchandoAhora) {
-        cerrarYEjecutarMic(reconocimientoVoz);
+        emitirBipMic(520, 0.08);
+        try { reconocimientoVoz.stop(); } catch(e) {}
       } else {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        try { reconocimientoVoz.start(); } catch (e) {}
+        setEstadoNeonWilson(false);
+        try { reconocimientoVoz.start(); } catch(e) {}
       }
     }
 
@@ -664,52 +668,41 @@
       return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0 && lat <= -22 && lat >= -32 && lng <= -60 && lng >= -70;
     }
 
-    function formatearTelefonoWsp(telCrudo) {
-      const digits = String(telCrudo || "").replace(/\D/g, "");
-      if (!digits) return "";
-      return digits.startsWith("54") ? digits : ("54" + digits);
-    }
-
-    async function refrescarFlotaEnVivo() {
-      const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
-      if (vivos && vivos.length > 0) renderizarFlota(vivos);
+    function distanciaMetrosFront(lat1, lon1, lat2, lon2) {
+      const R = 6371e3, rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     async function cargarDatosInicialesSupabase() {
-      const [resMaestros, resVivos, resGeos, resAlertas] = await Promise.all([
+      const [{ data: maestros }, { data: vivos }, { data: geos }, { data: alertas }] = await Promise.all([
         sb.from('flota_maestra').select('*'),
         sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
         sb.from('geocercas').select('*').order('id', { ascending: true }),
         sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
       ]);
 
-      if (resMaestros.error || resVivos.error) {
-        const err = resMaestros.error || resVivos.error;
-        document.getElementById('lista-moviles').innerHTML =
-          '<div style="text-align:center; color:#EF4444; padding:15px; font-size:0.78rem;">Error Supabase: ' + sanitizar(err.message) + '</div>';
-        return;
+      if (maestros) {
+        maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
       }
-
-      if (resMaestros.data) {
-        resMaestros.data.forEach(m => { maestrosMap[m.id_canonico] = m; });
-      }
-      if (resGeos.data) geocercasActuales = resGeos.data;
-      if (resAlertas.data) {
-        alertasActuales = resAlertas.data;
+      if (geos) geocercasActuales = geos;
+      if (alertas) {
+        alertasActuales = alertas;
         actualizarBannerAlertas();
       }
-      if (resVivos.data && resVivos.data.length > 0) {
-        renderizarFlota(resVivos.data);
-      } else {
-        document.getElementById('lista-moviles').innerHTML =
-          '<div style="text-align:center; color:#9CA3AF; padding:15px; font-size:0.78rem;">Sin móviles cargados en moviles_vivo todavía.</div>';
+      if (vivos) {
+        renderizarFlota(vivos);
       }
     }
 
     function suscribirRealtimeSupabase() {
       sb.channel('bunker-er9-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
-          await refrescarFlotaEnVivo();
+          const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
+          if (vivos) renderizarFlota(vivos);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
           const { data: alertas } = await sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE');
@@ -722,16 +715,10 @@
             badge.innerText = status === 'SUBSCRIBED' ? 'V8 LIVE ●' : 'CONECTANDO';
           }
         });
-
-      // Polling de respaldo cada 8 segundos para garantizar fluidez continua
-      setInterval(refrescarFlotaEnVivo, 8000);
     }
 
     function actualizarBannerAlertas() {
       const banner = document.getElementById('alerta-banner'), texto = document.getElementById('alerta-texto');
-      const badgeNum = document.getElementById('badge-alertas-num');
-      if (badgeNum) badgeNum.innerText = alertasActuales.length;
-
       if (alertasActuales.length > 0) {
         const a = alertasActuales[alertasActuales.length - 1];
         idAlertaActiva = a.id;
@@ -746,8 +733,8 @@
     async function silenciarAlertaActual() {
       if (!idAlertaActiva) return;
       await sb.from('historico_alertas').update({ estado: 'LEIDA', leida_en: new Date().toISOString() }).eq('id', idAlertaActiva);
-      alertasActuales = alertasActuales.filter(x => x.id !== idAlertaActiva);
-      actualizarBannerAlertas();
+      document.getElementById('alerta-banner').style.display = 'none';
+      idAlertaActiva = null;
       hablarWilson("Alerta silenciada en Supabase, jefe.");
     }
 
@@ -766,22 +753,19 @@
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
         const m = maestrosMap[v.id_canonico] || {};
-        const estRawLow = String(v.estado || "").toLowerCase();
-        const estadoNormalizado = (estRawLow.includes("movimiento") || estRawLow.includes("marcha")) ? "En movimiento" : "Detenido";
-        const velNormalizada = (estadoNormalizado === "En movimiento") ? Number(v.velocidad_kmh || 0) : 0;
-
         return {
           id: v.id_canonico,
           nombre: v.nombre || m.nombre || v.id_canonico,
-          lat: Number(v.lat),
-          lng: Number(v.lng),
-          velocidad: velNormalizada,
-          estado: estadoNormalizado,
-          bateria: (v.bateria && v.bateria !== 'undefined') ? v.bateria : 'N/D',
+          lat: parseFloat(String(v.lat).replace(',', '.')),
+          lng: parseFloat(String(v.lng).replace(',', '.')),
+          velocidad: Number(v.velocidad_kmh || 0),
+          estado: v.estado || 'Detenido',
+          bateria: v.bateria || '100%',
           combustible: v.combustible || '100%',
           km_dia: Number(v.km_dia || 0),
           km_mes: Number(v.km_mes || 0),
-          ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : '',
+          ultimo_registro_raw: v.ultimo_registro || '',
+          ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : 'no disponible',
           tipo_vehiculo: m.tipo_vehiculo || 'camion',
           telefono: m.telefono || '',
           correo: m.correo || '',
@@ -793,45 +777,59 @@
       flotaActual = moviles;
       let countMov = 0, countDet = 0;
       const fragmento = document.createDocumentFragment();
+      const ahoraMs = Date.now();
 
       moviles.forEach(m => {
-        const estadoActual = m.estado;
         const vel = m.velocidad;
+        const estadoActual = (m.estado === "En movimiento") ? "En movimiento" : "Detenido";
         if (estadoActual === "En movimiento") countMov++; else countDet++;
-
-        if (!coordenadaValidaRegional(m.lat, m.lng)) return;
 
         if (!primeraVez && estadosPreviosMoviles[m.id]) {
           const prev = estadosPreviosMoviles[m.id];
-          if (prev.estado === "Detenido" && estadoActual === "En movimiento") hablarWilson("Atención, jefe: el " + m.nombre + " inició movimiento.");
-          else if (prev.estado === "En movimiento" && estadoActual === "Detenido") hablarWilson("Atención, jefe: el " + m.nombre + " lleva más de 7 minutos parado y pasó a detenido.");
-          if (estadoActual === "En movimiento" && vel > 65 && prev.velocidad <= 65) hablarWilson("Atención: el " + m.nombre + " supera la velocidad habitual con " + vel + " km/h, jefe.");
+          const claveAviso = m.id + "_" + estadoActual;
+          const haceMs = ahoraMs - (ultimoAvisoEstadoTs[claveAviso] || 0);
+          if (prev.estado === "Detenido" && estadoActual === "En movimiento" && haceMs > 45000) {
+            ultimoAvisoEstadoTs[claveAviso] = ahoraMs;
+            hablarWilson("Atención, jefe: el " + m.nombre + " inició movimiento.", true);
+          } else if (prev.estado === "En movimiento" && estadoActual === "Detenido" && haceMs > 45000) {
+            ultimoAvisoEstadoTs[claveAviso] = ahoraMs;
+            hablarWilson("Atención, jefe: el " + m.nombre + " pasó a detenido.", true);
+          }
+          if (vel > 60 && prev.velocidad <= 60 && haceMs > 60000) {
+            ultimoAvisoEstadoTs[claveAviso] = ahoraMs;
+            hablarWilson("Atención: el " + m.nombre + " supera la velocidad habitual con " + vel + " kilómetros por hora, jefe.", true);
+          }
         }
         estadosPreviosMoviles[m.id] = { estado: estadoActual, velocidad: vel };
 
-        const claseNeon = (estadoActual === "En movimiento") ? 'neonu-movimiento' : 'neonu-detenido';
-        const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
-        const htmlEtiqueta = '<div class="custom-movil-label ' + claseNeon + '" onclick="enfocarMovilPorId(\'' + idLimpio + '\')"><b>' + nomLimpio + '</b><br><span style="font-size: 10px; color: #9CA3AF;">vel: ' + vel + ' km/h | ⛽ ' + sanitizar(m.combustible) + '</span></div>';
-        const customIcon = L.divIcon({ html: htmlEtiqueta, className: 'marcador-custom', iconSize: [135, 45], iconAnchor: [67, 22] });
-
-        if (marcadores[m.id]) {
-          marcadores[m.id].setLatLng([m.lat, m.lng]);
-          marcadores[m.id].setIcon(customIcon);
-        } else {
-          const marker = L.marker([m.lat, m.lng], { icon: customIcon }).addTo(map);
-          marker.on('click', () => enfocarMovil(m, false));
-          marcadores[m.id] = marker;
+        if (movilSeguimientoId === m.id && coordenadaValidaRegional(m.lat, m.lng)) {
+          map.panTo([m.lat, m.lng], { animate: true, duration: 0.6 });
         }
-        if (movilEnfocadoId === m.id) marcadores[m.id].setZIndexOffset(1000);
 
-        const urlStreet = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + m.lat + "," + m.lng;
-        const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
-        const telWsp = formatearTelefonoWsp(m.telefono);
-        const textoWsp = encodeURIComponent("📍 *ubicación de " + m.nombre + "*\nestado: " + estadoActual + "\nvelocidad: " + vel + " km/h\nmaps: " + mapsUrl);
-        const urlWsp = telWsp ? ("https://wa.me/" + telWsp + "?text=" + textoWsp) : ("https://api.whatsapp.com/send?text=" + textoWsp);
+        if (coordenadaValidaRegional(m.lat, m.lng)) {
+          const claseNeon = (estadoActual === "En movimiento") ? 'neonu-movimiento' : 'neonu-detenido';
+          const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
+          const htmlEtiqueta = '<div class="custom-movil-label ' + claseNeon + '" onclick="enfocarMovilPorId(\'' + idLimpio + '\')"><b>' + nomLimpio + '</b><br><span style="font-size: 10px; color: #9CA3AF;">vel: ' + vel + ' km/h | ' + sanitizar(m.combustible) + '</span></div>';
+          const customIcon = L.divIcon({ html: htmlEtiqueta, className: 'marcador-custom', iconSize: [135, 45], iconAnchor: [67, 22] });
+
+          if (marcadores[m.id]) {
+            marcadores[m.id].setLatLng([m.lat, m.lng]);
+            marcadores[m.id].setIcon(customIcon);
+          } else {
+            const marker = L.marker([m.lat, m.lng], { icon: customIcon }).addTo(map);
+            marker.on('click', () => enfocarMovil(m, false));
+            marcadores[m.id] = marker;
+          }
+          if (movilEnfocadoId === m.id || movilSeguimientoId === m.id) marcadores[m.id].setZIndexOffset(1000);
+        }
+
+        const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
+        const urlStreet = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + m.lat + "," + m.lng) : "#";
+        const mapsUrl = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps?q=" + m.lat + "," + m.lng) : "";
+        const urlWsp = mapsUrl ? ("https://api.whatsapp.com/send?text=" + encodeURIComponent("*ubicación de " + m.nombre + "*\nestado: " + estadoActual + "\nvelocidad: " + vel + " km/h\nmaps: " + mapsUrl)) : "#";
 
         const card = document.createElement('div');
-        card.className = 'card-movil' + (movilEnfocadoId === m.id ? ' selected' : '');
+        card.className = 'card-movil' + (movilEnfocadoId === m.id ? ' selected' : '') + (movilSeguimientoId === m.id ? ' siguiendo' : '');
         card.id = 'card-' + idLimpio;
         card.onclick = () => enfocarMovil(m);
         card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (estadoActual === "En movimiento" ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
@@ -850,10 +848,7 @@
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        const txtIni = countMov > 0
-          ? ("Tenemos " + moviles.length + " móviles en línea y " + countMov + " en movimiento, jefe.")
-          : ("Tenemos " + moviles.length + " móviles en línea, todos detenidos por ahora, jefe.");
-        hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". " + txtIni);
+        hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, jefe.");
       }
     }
 
@@ -861,15 +856,15 @@
       movilEnfocadoId = m.id;
       document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('selected'));
       const card = document.getElementById('card-' + m.id);
-      if (card) { card.classList.add('selected'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      if (card) { card.classList.add('selected'); if (movilSeguimientoId === m.id) card.classList.add('siguiendo'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 
       Object.values(marcadores).forEach(mk => mk.setZIndexOffset(0));
       if (marcadores[m.id]) marcadores[m.id].setZIndexOffset(1000);
 
       if (coordenadaValidaRegional(m.lat, m.lng)) {
+        if (textoPersonalizado !== false) hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", jefe."));
         map.invalidateSize();
         map.setView([m.lat, m.lng], 17, { animate: true });
-        if (textoPersonalizado !== false) hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", jefe."));
       }
     }
 
@@ -878,6 +873,33 @@
     function ejecutarComandoGlobalDrone(accion) {
       if (accion.includes("aterrizar") || accion.includes("retorno")) { cerrarConsolaDron(); hablarWilson("Dron retornando a base, jefe."); }
       else { abrirConsolaDron(); hablarWilson("Comando de dron en ejecución: " + accion + ", jefe."); }
+    }
+
+    function podarPuntosRuta(puntosRaw) {
+      const validos = puntosRaw
+        .map(p => ({
+          lat: parseFloat(String(p.lat).replace(',', '.')),
+          lng: parseFloat(String(p.lng).replace(',', '.')),
+          ts: p.creado_en ? new Date(p.creado_en).getTime() : 0,
+          vel: Number(p.velocidad_kmh || p.velocidad || 0),
+          raw: p
+        }))
+        .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng));
+
+      if (validos.length <= 2) return validos.map(v => [v.lat, v.lng]);
+
+      const podados = [validos[0]];
+      for (let i = 1; i < validos.length - 1; i++) {
+        const prev = podados[podados.length - 1];
+        const curr = validos[i];
+        const distM = distanciaMetrosFront(prev.lat, prev.lng, curr.lat, curr.lng);
+        const dtMin = (prev.ts && curr.ts) ? ((curr.ts - prev.ts) / 60000) : 0;
+        if (distM >= 25 || dtMin >= 10) {
+          podados.push(curr);
+        }
+      }
+      podados.push(validos[validos.length - 1]);
+      return podados.map(v => [v.lat, v.lng]);
     }
 
     async function cargarRutaMovil(idMovil, nombreMovil) {
@@ -895,7 +917,7 @@
         .gte('creado_en', desde)
         .lte('creado_en', hasta)
         .order('creado_en', { ascending: true })
-        .limit(3000);
+        .limit(1500);
 
       limpiarRutaMapa();
       if (error || !puntos || puntos.length === 0) {
@@ -903,28 +925,32 @@
         return;
       }
 
-      capaRutaActual = L.featureGroup();
-      const coords = puntos.filter(p => coordenadaValidaRegional(p.lat, p.lng)).map(p => [p.lat, p.lng]);
+      const coords = podarPuntosRuta(puntos);
+      if (coords.length === 0) {
+        hablarWilson("No hay coordenadas válidas para trazar el recorrido del " + nombreMovil + ", jefe.");
+        return;
+      }
 
+      capaRutaActual = L.featureGroup();
       if (coords.length > 1) {
-        capaRutaActual.addLayer(L.polyline(coords, { color: '#2563EB', weight: 9, opacity: 0.35 }));
-        capaRutaActual.addLayer(L.polyline(coords, { color: '#60A5FA', weight: 3.5, opacity: 0.65 }));
+        capaRutaActual.addLayer(L.polyline(coords, { color: '#1E3A8A', weight: 9, opacity: 0.45 }));
+        capaRutaActual.addLayer(L.polyline(coords, { color: '#1D4ED8', weight: 4, opacity: 0.92 }));
       }
       coords.forEach((c, idx) => {
         const esIni = idx === 0, esFin = idx === coords.length - 1;
         L.circleMarker(c, {
-          radius: (esIni || esFin) ? 8 : 4,
-          fillColor: esIni ? '#10B981' : (esFin ? '#EF4444' : '#2563EB'),
-          color: '#FFFFFF', weight: 1.5, fillOpacity: 0.8
+          radius: (esIni || esFin) ? 7 : 3.5,
+          fillColor: esIni ? '#10B981' : (esFin ? '#EF4444' : '#1E3A8A'),
+          color: '#FFFFFF', weight: 1.5, fillOpacity: 0.88
         }).addTo(capaRutaActual);
       });
 
       capaRutaActual.addTo(map);
       map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50] });
-      document.getElementById('ruta-titulo-movil').innerText = '📍 recorrido: ' + sanitizar(nombreMovil);
-      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#2563EB"></div><span>' + fechaSel + ' (' + coords.length + ' pts)</span></div>';
+      document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
+      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(fechaSel) + ' (' + coords.length + ' pts filtrados de ' + puntos.length + ')</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
-      hablarWilson("Recorrido del " + nombreMovil + " trazado en el radar, jefe.");
+      hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos limpios, jefe.");
     }
 
     function limpiarRutaMapa() {
@@ -950,60 +976,52 @@
       panelLeyenda.innerHTML = '';
       zonas.forEach((z, idx) => {
         const numLabel = idx + 1;
-        const asigTxt = Array.isArray(z.moviles_asignados) && z.moviles_asignados.length > 0 ? (' · ' + z.moviles_asignados.join(', ')) : '';
         const circulo = L.circle([z.lat, z.lng], { radius: z.radio_metros, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5 });
-        circulo.bindTooltip('🛡️ #' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
+        circulo.bindTooltip('#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
         capaGeocercas.addLayer(circulo);
-        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + ' m' + sanitizar(asigTxt) + ')</span></div>';
+        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + ' m)</span></div>';
       });
       capaGeocercas.addTo(map);
       map.fitBounds(capaGeocercas.getBounds(), { padding: [50, 50] });
-      document.getElementById('ruta-titulo-movil').innerText = '🛡️ geocercas activas (' + zonas.length + ')';
+      document.getElementById('ruta-titulo-movil').innerText = 'geocercas activas (' + zonas.length + ')';
       document.getElementById('ruta-info-panel').style.display = 'flex';
       if (!silencioso) hablarWilson("Mostrando " + zonas.length + " geocercas autorizadas desde Supabase, jefe.");
     }
 
-    function normalizarNumerosEnTexto(frase) {
-      let t = String(frase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-      const palabrasNum = {
-        "uno": "1", "una": "1", "primera": "1", "primero": "1",
-        "dos": "2", "segunda": "2", "segundo": "2",
-        "tres": "3", "tercera": "3", "tercero": "3",
-        "cuatro": "4", "cuarta": "4", "cuarto": "4",
-        "cinco": "5", "quinta": "5", "quinto": "5",
-        "seis": "6", "sexta": "6", "sexto": "6",
-        "siete": "7", "septima": "7", "septimo": "7",
-        "ocho": "8", "octava": "8", "octavo": "8",
-        "nueve": "9", "novena": "9", "noveno": "9",
-        "diez": "10", "decima": "10", "decimo": "10",
-        "cien": "100", "doscientos": "200", "trescientos": "300",
-        "cuatrocientos": "400", "quinientos": "500", "mil": "1000"
+    function normalizarTextoComando(frase) {
+      let limpio = String(frase || "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\bgeo\s+cerca\b/g, "geocerca")
+        .replace(/[^\w\s]/gi, ' ')
+        .trim();
+      const numMap = {
+        "uno": "1", "una": "1", "dos": "2", "tres": "3", "cuatro": "4",
+        "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10", "mil": "1000"
       };
-      for (const w in palabrasNum) {
-        t = t.replace(new RegExp(`\\b${w}\\b`, "g"), palabrasNum[w]);
+      for (let w in numMap) {
+        limpio = limpio.replace(new RegExp(`\\b${w}\\b`, "g"), numMap[w]);
       }
-      return t;
+      return limpio;
     }
 
     function buscarMovilEnFlota(frase) {
-      let limpio = normalizarNumerosEnTexto(frase).replace(/[^\w\s]/gi, ' ').trim();
+      const limpio = normalizarTextoComando(frase);
       const matchNum = limpio.match(/\d+/);
       if (matchNum) {
         const enc = flotaActual.find(m => (String(m.nombre).match(/\d+/)?.[0] === matchNum[0]) || (String(m.id).match(/\d+/)?.[0] === matchNum[0]));
         if (enc) return enc;
       }
-      if (limpio.includes("azul")) return flotaActual.find(m => m.id === "24848479");
-      if (limpio.includes("blanco")) return flotaActual.find(m => m.id === "47961388");
-      if (limpio.includes("auditor") || limpio.includes("jose")) return flotaActual.find(m => m.id === "31222059");
-      if (limpio.includes("admin") || limpio.includes("syta")) return flotaActual.find(m => m.id === "77903373");
+      if (limpio.includes("azul")) return flotaActual.find(m => m.id === "24848479" || String(m.nombre).toLowerCase().includes("azul"));
+      if (limpio.includes("blanco")) return flotaActual.find(m => m.id === "47961388" || String(m.nombre).toLowerCase().includes("blanco"));
+      if (limpio.includes("auditor") || limpio.includes("jose") || limpio.includes("paez")) return flotaActual.find(m => m.id === "31222059" || String(m.nombre).toLowerCase().includes("auditor"));
+      if (limpio.includes("admin") || limpio.includes("syta")) return flotaActual.find(m => m.id === "77903373" || String(m.nombre).toLowerCase().includes("syta"));
       return flotaActual.find(m => limpio.includes(m.nombre.toLowerCase())) || null;
     }
 
     function forzarReporteWilson() {
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
-      const txtMarcha = enMarcha.length > 0
-        ? (enMarcha.length + " unidades en movimiento: " + enMarcha.map(m => m.nombre + " a " + m.velocidad + " kilómetros por hora").join(", ") + ".")
-        : "Toda la flota se encuentra detenida.";
+      const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
       hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
 
@@ -1012,109 +1030,96 @@
       const texto = input.value.trim();
       if (!texto) return;
       input.value = '';
-      const tLow = normalizarNumerosEnTexto(texto);
+      abrirBurbujaTranscripcion(texto, false);
 
-      if (tLow.includes("lista de comando") || tLow.includes("ayuda wilson")) { mostrarListaComandosWilson(); return; }
-      if (tLow.includes("cerrar comando") || tLow.includes("ocultar comando")) { cerrarListaComandosWilson(); return; }
-      if (tLow.includes("limpiar geocerca") || tLow.includes("ocultar geocerca")) { geocercaEnEdicionIdx = null; limpiarGeocercasDelMapa(true); return; }
-      if (tLow.includes("limpiar mapa") || tLow.includes("sacar ruta")) { geocercaEnEdicionIdx = null; limpiarRutaMapa(); limpiarGeocercasDelMapa(false); encuadrarTodaLaFlota(); hablarWilson("Radar despejado y flota completa en pantalla, jefe."); return; }
-      if (tLow.includes("aterrizar") || tLow.includes("cerrar dron") || tLow.includes("rtb")) { cerrarConsolaDron(); hablarWilson("Dron retornando a base, jefe."); return; }
-      if (tLow.includes("dron") || tLow.includes("despegar")) { abrirConsolaDron(); hablarWilson("Dron desplegado, jefe."); return; }
-      if (tLow.includes("cerrar camara")) { cerrarCamaraMovil(); return; }
-      if (tLow.includes("resumen") || tLow.includes("reporte")) { forzarReporteWilson(); return; }
-      if (tLow.includes("alerta") || tLow.includes("novedad")) { await abrirYLeerNovedades(); return; }
+      const tLow = normalizarTextoComando(texto);
+
+      if (tLow.includes("cerrar comando") || tLow.includes("ocultar comando") || tLow.includes("cerrar burbuja")) {
+        cerrarBurbujaWilson();
+        hablarWilson("Burbuja cerrada, jefe.");
+        return;
+      }
+      if (tLow.includes("lista de comando") || tLow.includes("lista comando") || tLow.includes("comandos de voz") || tLow.includes("que comandos") || tLow.includes("ayuda wilson")) {
+        mostrarListaComandosWilson(true);
+        return;
+      }
+
+      if (tLow.includes("dejar de seguir") || tLow.includes("parar seguimiento") || tLow.includes("frenar seguimiento")) {
+        detenerSeguimientoMovil(true);
+        return;
+      }
+
+      if (tLow.includes("limpiar geocerca") || tLow.includes("ocultar geocerca") || tLow.includes("quitar geocerca")) {
+        limpiarGeocercasDelMapa(true);
+        return;
+      }
+      if (tLow.includes("editar geocerca") || tLow.includes("modificar geocerca")) {
+        const matchGeo = tLow.match(/geocerca\s*(\d+)/);
+        const matchRad = tLow.match(/(\d+)\s*(?:m|mts|metros)?$/);
+        if (matchGeo && matchRad && geocercasActuales[parseInt(matchGeo[1]) - 1]) {
+          const z = geocercasActuales[parseInt(matchGeo[1]) - 1];
+          const nuevoRadio = parseInt(matchRad[1], 10);
+          await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
+          const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
+          geocercasActuales = geos || [];
+          mostrarGeocercasEnMapa(geocercasActuales, true);
+          hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros en Supabase, jefe.");
+          return;
+        }
+        hablarWilson("Decime el número de geocerca y los metros, por ejemplo: editar geocerca 1 a 500 metros, jefe.");
+        return;
+      }
+      if (tLow.includes("mostrar geocerca") || tLow.includes("geocerca") || tLow.includes("zona")) {
+        mostrarGeocercasEnMapa(geocercasActuales, false);
+        return;
+      }
+
+      if (tLow.includes("aterrizar") || tLow.includes("cerrar dron") || tLow.includes("rtb")) {
+        cerrarConsolaDron();
+        hablarWilson("Dron retornando a base, jefe.");
+        return;
+      }
+      if (tLow.includes("dron") || tLow.includes("drone") || tLow.includes("despegar")) {
+        abrirConsolaDron();
+        hablarWilson("Dron desplegado, jefe.");
+        return;
+      }
+      if (tLow.includes("cerrar camara") || tLow.includes("cerrar video")) {
+        cerrarCamaraMovil();
+        return;
+      }
+
+      if (tLow.includes("limpiar mapa") || tLow.includes("sacar ruta")) {
+        limpiarRutaMapa();
+        limpiarGeocercasDelMapa(false);
+        detenerSeguimientoMovil(false);
+        encuadrarTodaLaFlota();
+        hablarWilson("Radar despejado y flota completa en pantalla, jefe.");
+        return;
+      }
+      if (tLow.includes("resumen") || tLow.includes("reporte") || tLow.includes("novedad") || tLow.includes("alerta")) {
+        forzarReporteWilson();
+        return;
+      }
       if (tLow.includes("ver todos") || tLow.includes("toda la flota")) {
         movilEnfocadoId = null;
+        detenerSeguimientoMovil(false);
         document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('selected'));
         encuadrarTodaLaFlota();
-        hablarWilson("Visualizando toda la flota, jefe."); return;
-      }
-
-      // 1. ASIGNAR MÓVIL(ES) A GEOCERCA
-      if (tLow.includes("asignar") && (tLow.includes("geocerca") || tLow.includes("cerca") || tLow.includes("zona"))) {
-        const matchGeo = tLow.match(/(?:geocerca|cerca|zona)\s*(\d+)/);
-        const idxGeo = matchGeo ? parseInt(matchGeo[1], 10) : null;
-        const matchesMoviles = [...tLow.matchAll(/movil\s*(\d+)/g)].map(m => "Móvil " + m[1]);
-
-        if (!idxGeo || !geocercasActuales[idxGeo - 1]) {
-          mostrarGeocercasEnMapa(geocercasActuales, true);
-          hablarWilson("Decime a qué número de geocerca querés asignar el móvil, jefe.");
-          return;
-        }
-        if (matchesMoviles.length === 0) {
-          hablarWilson("Decime qué número de móvil querés asignar a esa geocerca, jefe.");
-          return;
-        }
-
-        const z = geocercasActuales[idxGeo - 1];
-        const { error } = await sb.from('geocercas').update({ moviles_asignados: matchesMoviles }).eq('id', z.id);
-        if (error) {
-          hablarWilson("Error al asignar en Supabase: " + error.message);
-          return;
-        }
-        const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
-        geocercasActuales = geos || [];
-        mostrarGeocercasEnMapa(geocercasActuales, true);
-        hablarWilson("Listo, jefe. Asignado " + matchesMoviles.join(", ") + " a " + z.nombre + ".");
-        return;
-      }
-
-      // 2. EDITAR RADIO DE GEOCERCA
-      const esComandoEditarGeo = (tLow.includes("editar") || tLow.includes("modificar") || tLow.includes("cambiar") || tLow.includes("radio")) &&
-        (tLow.includes("geocerca") || tLow.includes("cerca") || tLow.includes("zona"));
-      const esRespuestaMetrosPendiente = (geocercaEnEdicionIdx !== null) && (tLow.includes("metro") || /^\d+$/.test(tLow));
-
-      if (esComandoEditarGeo || esRespuestaMetrosPendiente) {
-        const matchGeo = tLow.match(/(?:geocerca|cerca|zona)\s*(\d+)/);
-        const idxGeo = matchGeo ? parseInt(matchGeo[1], 10) : geocercaEnEdicionIdx;
-
-        const matchRadExplicito = tLow.match(/(\d+)\s*(?:m|mts|metro|metros)\b/);
-        const todosLosNumeros = [...tLow.matchAll(/\d+/g)].map(m => parseInt(m[0], 10));
-        let nuevoRadio = null;
-        if (matchRadExplicito) {
-          nuevoRadio = parseInt(matchRadExplicito[1], 10);
-        } else if (esRespuestaMetrosPendiente && todosLosNumeros.length >= 1) {
-          nuevoRadio = todosLosNumeros[0];
-        } else if (todosLosNumeros.length >= 2) {
-          nuevoRadio = todosLosNumeros[todosLosNumeros.length - 1];
-        }
-
-        if (!idxGeo || !geocercasActuales[idxGeo - 1]) {
-          mostrarGeocercasEnMapa(geocercasActuales, true);
-          hablarWilson("Indicame el número de geocerca que querés editar, jefe. Tenemos " + geocercasActuales.length + " geocercas.");
-          return;
-        }
-
-        const z = geocercasActuales[idxGeo - 1];
-        if (!nuevoRadio || nuevoRadio < 10) {
-          geocercaEnEdicionIdx = idxGeo;
-          mostrarGeocercasEnMapa(geocercasActuales, true);
-          map.setView([z.lat, z.lng], 15, { animate: true });
-          hablarWilson("Seleccionada " + z.nombre + ". Decime ahora a cuántos metros la pongo, jefe.");
-          return;
-        }
-
-        geocercaEnEdicionIdx = null;
-        const { error } = await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
-        if (error) {
-          hablarWilson("Supabase rechazó la edición de la geocerca: " + error.message);
-          return;
-        }
-        const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
-        geocercasActuales = geos || [];
-        mostrarGeocercasEnMapa(geocercasActuales, true);
-        map.setView([z.lat, z.lng], 15, { animate: true });
-        hablarWilson("Listo, jefe. Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros.");
-        return;
-      }
-
-      // 3. MOSTRAR GEOCERCAS
-      if (tLow.includes("geocerca") || tLow.includes("zona")) {
-        mostrarGeocercasEnMapa(geocercasActuales);
+        hablarWilson("Visualizando toda la flota, jefe.");
         return;
       }
 
       const movilDirecto = buscarMovilEnFlota(texto);
+
+      if (tLow.includes("seguir") || tLow.includes("seguid") || tLow.includes("acompanar")) {
+        if (movilDirecto) {
+          activarSeguimientoMovil(movilDirecto);
+        } else {
+          hablarWilson("Decime qué móvil querés seguir en el mapa, jefe.");
+        }
+        return;
+      }
 
       if (tLow.includes("kilometro") || tLow.includes("km")) {
         if (movilDirecto) {
@@ -1128,10 +1133,58 @@
       }
 
       if (movilDirecto) {
-        if (tLow.includes("ruta") || tLow.includes("recorrido")) { cargarRutaMovil(movilDirecto.id, movilDirecto.nombre); return; }
-        if (tLow.includes("camara") || tLow.includes("video")) { enfocarMovil(movilDirecto, false); abrirCamaraMovil(movilDirecto.nombre, movilDirecto.ip); return; }
-        if (tLow.includes("combustible")) { enfocarMovil(movilDirecto, "Combustible del " + movilDirecto.nombre + " al " + movilDirecto.combustible + ", jefe."); return; }
-        if (tLow.includes("bateria")) { enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + ", jefe."); return; }
+        if (tLow.includes("ultimo") || tLow.includes("hora") || tLow.includes("conexion") || tLow.includes("registro")) {
+          enfocarMovil(movilDirecto, "El último registro del " + movilDirecto.nombre + " fue " + movilDirecto.ultimo_registro + ", jefe.");
+          return;
+        }
+        if (tLow.includes("ruta") || tLow.includes("recorrido") || tLow.includes("historial")) {
+          if (tLow.includes("ayer")) {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            document.getElementById('input-fecha-filtro').value = d.toLocaleDateString('en-CA');
+          }
+          cargarRutaMovil(movilDirecto.id, movilDirecto.nombre);
+          return;
+        }
+        if (tLow.includes("camara") || tLow.includes("video")) {
+          enfocarMovil(movilDirecto, false);
+          abrirCamaraMovil(movilDirecto.nombre, movilDirecto.ip);
+          return;
+        }
+        if (tLow.includes("combustible") || tLow.includes("nafta") || tLow.includes("gasoil")) {
+          enfocarMovil(movilDirecto, "Combustible del " + movilDirecto.nombre + " al " + movilDirecto.combustible + ", jefe.");
+          return;
+        }
+        if (tLow.includes("bateria") || tLow.includes("carga")) {
+          enfocarMovil(movilDirecto, "Batería del " + movilDirecto.nombre + " al " + movilDirecto.bateria + ", jefe.");
+          return;
+        }
+        if (tLow.includes("informe") || tLow.includes("detalle") || tLow.includes("ficha") || tLow.includes("todo")) {
+          const velTxt = movilDirecto.velocidad > 0 ? ("en movimiento a " + movilDirecto.velocidad + " kilómetros por hora") : "detenido";
+          enfocarMovil(movilDirecto, "Ficha del " + movilDirecto.nombre + ": " + velTxt + ", combustible al " + movilDirecto.combustible + ", batería al " + movilDirecto.bateria + ", último registro " + movilDirecto.ultimo_registro + ", jefe.");
+          return;
+        }
+        if (tLow.includes("whatsapp") || tLow.includes("mensaje")) {
+          if (coordenadaValidaRegional(movilDirecto.lat, movilDirecto.lng)) {
+            const mapsUrl = "https://www.google.com/maps?q=" + movilDirecto.lat + "," + movilDirecto.lng;
+            const urlWsp = "https://api.whatsapp.com/send?text=" + encodeURIComponent("*ubicación de " + movilDirecto.nombre + "*\nestado: " + movilDirecto.estado + "\nvelocidad: " + movilDirecto.velocidad + " km/h\nmaps: " + mapsUrl);
+            window.open(urlWsp, "_blank", "noopener,noreferrer");
+            hablarWilson("Preparando WhatsApp del " + movilDirecto.nombre + ", jefe.");
+          } else {
+            hablarWilson("El " + movilDirecto.nombre + " no tiene coordenadas válidas para mandar por WhatsApp, jefe.");
+          }
+          return;
+        }
+        if (tLow.includes("calle") || tLow.includes("street")) {
+          if (coordenadaValidaRegional(movilDirecto.lat, movilDirecto.lng)) {
+            const urlStreet = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + movilDirecto.lat + "," + movilDirecto.lng;
+            window.open(urlStreet, "_blank", "noopener,noreferrer");
+            hablarWilson("Abriendo vista de calle del " + movilDirecto.nombre + ", jefe.");
+          } else {
+            hablarWilson("El " + movilDirecto.nombre + " no tiene coordenadas válidas para vista de calle, jefe.");
+          }
+          return;
+        }
         enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " está " + movilDirecto.estado + " a " + movilDirecto.velocidad + " kilómetros por hora, batería al " + movilDirecto.bateria + ", jefe.");
       } else {
         hablarWilson("No encontré ese móvil o comando, jefe.");
