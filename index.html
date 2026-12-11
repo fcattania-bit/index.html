@@ -135,6 +135,7 @@
     .card-body { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--text-muted); flex-wrap: wrap; gap: 5px; }
     .card-telemetria-extra { display: flex; gap: 6px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; flex-wrap: wrap; }
     .telemetria-pill { background: rgba(11, 15, 25, 0.6); padding: 2px 5px; border-radius: 4px; border: 1px solid rgba(55, 65, 81, 0.8); display: flex; align-items: center; gap: 3px; }
+    .card-ficha-extra { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.65rem; color: #CBD5E1; flex-wrap: wrap; }
     .card-vel { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
     .card-acciones { display: flex; gap: 4px; margin-top: 3px; }
     .btn-accion { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; border: none; border-radius: 6px; padding: 5px 2px; font-size: 0.65rem; font-weight: 700; text-decoration: none; color: #FFFFFF; cursor: pointer; }
@@ -147,11 +148,12 @@
     .custom-movil-label { background: rgba(17, 24, 39, 0.95); border-radius: 6px; padding: 4px 8px; color: #ffffff; font-family: 'Inter', sans-serif; font-size: 11px; white-space: nowrap; text-align: center; user-select: none; cursor: pointer; }
     .neonu-detenido { box-shadow: 0 0 6px rgba(255, 165, 0, 0.7); border: 1.5px solid #ffa500; }
     .neonu-movimiento { box-shadow: 0 0 8px rgba(16, 185, 129, 0.9); border: 1.5px solid var(--accent-green); }
-    .drone-cam-container { position: absolute; bottom: 20px; left: 20px; width: 280px; height: 185px; background-color: var(--bg-panel); border: 2px solid var(--accent-drone); border-radius: 8px; z-index: 1050; overflow: hidden; display: flex; flex-direction: column; }
+    .drone-cam-container { position: absolute; bottom: 20px; left: 20px; width: 290px; height: 190px; background-color: var(--bg-panel); border: 2px solid var(--accent-drone); border-radius: 8px; z-index: 1050; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.65); }
     .drone-cam-container.oculto { display: none !important; }
     .drone-cam-header { flex-shrink: 0; background: rgba(245, 158, 11, 0.25); padding: 4px 8px; font-size: 0.65rem; font-weight: 800; color: var(--accent-drone); display: flex; justify-content: space-between; align-items: center; }
-    .drone-video-wrapper { position: relative; width: 100%; flex: 1; background: #000; overflow: hidden; }
-    .drone-cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; border: none; object-fit: cover; }
+    .drone-video-wrapper { position: relative; width: 100%; flex: 1; background: #050811; overflow: hidden; }
+    .drone-cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #050811; border: none; object-fit: cover; }
+    .drone-hud-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: #FCD34D; text-shadow: 0 1px 3px #000; }
     .movil-cam-container { position: absolute; bottom: 20px; right: 20px; width: 300px; height: 210px; background-color: var(--bg-panel); border: 2px solid var(--accent-red); border-radius: 8px; z-index: 1100; overflow: hidden; display: flex; flex-direction: column; }
     .movil-cam-container.oculto { display: none !important; }
     .movil-cam-header { flex-shrink: 0; background: rgba(239, 68, 68, 0.2); padding: 5px 8px; font-size: 0.68rem; font-weight: 800; color: #F87171; display: flex; justify-content: space-between; align-items: center; }
@@ -170,7 +172,7 @@
       body { flex-direction: column; height: 100dvh; }
       #map { order: 1; height: 50dvh !important; min-height: 260px; width: 100vw; flex: none; }
       #sidebar { order: 2; width: 100vw; min-width: 100vw; height: 50dvh !important; border-right: none; border-top: 2px solid var(--accent-cyan); }
-      .drone-cam-container { width: 210px; height: 142px; bottom: 8px; left: 8px; }
+      .drone-cam-container { width: 215px; height: 145px; bottom: 8px; left: 8px; }
       .movil-cam-container { width: 190px; height: 130px; bottom: 8px; right: 8px; }
     }
   </style>
@@ -261,14 +263,25 @@
   <div id="map">
     <div id="drone-cam-box" class="drone-cam-container oculto">
       <div class="drone-cam-header">
-        <span><i class="fa-solid fa-video"></i> vivo - dron er9</span>
+        <span id="drone-cam-titulo"><i class="fa-solid fa-video"></i> vivo - dron er9</span>
         <div style="display: flex; align-items: center; gap: 6px;">
           <span style="font-size: 0.55rem; color: #10B981;"><i class="fa-solid fa-circle"></i> rec</span>
           <button onclick="cerrarConsolaDron()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </div>
       <div class="drone-video-wrapper">
-        <iframe class="drone-cam-video" src="" frameborder="0" allowfullscreen></iframe>
+        <canvas id="drone-sim-canvas" class="drone-cam-video" width="290" height="158"></canvas>
+        <iframe id="drone-cam-iframe" class="drone-cam-video" src="" frameborder="0" allowfullscreen style="display:none;"></iframe>
+        <div class="drone-hud-overlay">
+          <div style="display:flex; justify-content:space-between;">
+            <span id="drone-hud-modo">CAM AÉREA · HD</span>
+            <span id="drone-hud-alt">ALT 85m</span>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span id="drone-hud-objetivo">ZONA OPERATIVA ER9</span>
+            <span id="drone-hud-rumbo">HDG 045°</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -300,7 +313,7 @@
   <script>
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
-    const DRONE_STREAM_URL = ""; // Completar acá si tenés un feed propio de dron
+    const DRONE_STREAM_URL = ""; // Completar acá si tenés un stream/URL externa propia del dron
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     function sanitizar(texto) {
@@ -331,6 +344,7 @@
     let capaGeocercas = null, estadosPreviosMoviles = {}, ultimoAvisoEstadoTs = {}, primeraVez = true;
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
+    let droneAnimFrame = null, droneAngulo = 0, droneModoActual = "PATRULLA AÉREA", droneObjetivoTexto = "ZONA OPERATIVA ER9";
     window.locucionActual = null;
 
     function setEstadoNeonWilson(activo) {
@@ -341,16 +355,16 @@
     }
 
     const LISTA_COMANDOS_VOZ = [
-      { cat: "flota", ej: "\"resumen\" / \"reporte\" / \"ver todos\"" },
-      { cat: "novedades", ej: "\"novedades\" / \"alertas\"" },
-      { cat: "ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\"" },
-      { cat: "seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"dejar de seguir\"" },
-      { cat: "telemetria", ej: "\"combustible movil 5\" / \"bateria\" / \"kilometros hoy\" / \"ficha movil 4\"" },
-      { cat: "rutas", ej: "\"ruta movil 4\" / \"ruta movil 4 ayer\" / \"limpiar mapa\"" },
-      { cat: "geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
-      { cat: "camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\"" },
-      { cat: "dron", ej: "\"despegar dron\" / \"aterrizar dron\"" },
-      { cat: "contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\"" }
+      { cat: "1. flota y reporte", ej: "\"resumen\" / \"reporte\" / \"ver todos\" / \"toda la flota\"" },
+      { cat: "2. novedades y alertas", ej: "\"novedades\" / \"alertas\" / \"resumen de alertas\"" },
+      { cat: "3. ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\" / \"conexion movil 4\"" },
+      { cat: "4. seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"acompanar movil 7\" / \"dejar de seguir\"" },
+      { cat: "5. telemetria y ficha", ej: "\"combustible movil 5\" / \"bateria movil 4\" / \"kilometros hoy\" / \"ficha movil 4\" / \"telefono movil 4\"" },
+      { cat: "6. rutas y limpieza", ej: "\"ruta movil 4\" / \"recorrido movil 5\" / \"ruta movil 4 ayer\" / \"limpiar mapa\" / \"sacar ruta\"" },
+      { cat: "7. geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
+      { cat: "8. camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\" / \"street movil 4\"" },
+      { cat: "9. dron er9", ej: "\"despegar dron\" / \"dron movil 5\" / \"ruta perimetral\" / \"aterrizar dron\" / \"rtb\"" },
+      { cat: "10. contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\" / \"cerrar burbuja\"" }
     ];
 
     function abrirBurbujaTranscripcion(texto, mostrarComandos = false) {
@@ -367,7 +381,7 @@
 
     function mostrarListaComandosWilson(conVoz = true) {
       abrirBurbujaTranscripcion(undefined, true);
-      if (conVoz) hablarWilson("Te muestro los comandos disponibles en la burbuja, jefe.");
+      if (conVoz) hablarWilson("Te muestro la lista completa de comandos disponibles en la burbuja, jefe.");
     }
 
     function cerrarBurbujaWilson() {
@@ -405,31 +419,104 @@
     document.getElementById('input-fecha-filtro').value = new Date().toLocaleDateString('en-CA');
     function alCambiarFechaFiltro() { if (movilRutaActiva) cargarRutaMovil(movilRutaActiva.id, movilRutaActiva.nombre); }
 
-    function abrirConsolaDron() {
-      document.getElementById('panel-comandos-dron')?.classList.add('visible');
-      const box = document.getElementById('drone-cam-box');
-      const frame = box?.querySelector('iframe');
-      if (box) {
-        if (DRONE_STREAM_URL) {
-          if (frame && frame.src !== DRONE_STREAM_URL) frame.src = DRONE_STREAM_URL;
-          box.classList.remove('oculto');
-        } else {
-          box.classList.add('oculto');
-        }
+    function dibujarSimuladorDron() {
+      const canvas = document.getElementById('drone-sim-canvas');
+      if (!canvas || document.getElementById('drone-cam-box')?.classList.contains('oculto')) {
+        droneAnimFrame = null;
+        return;
       }
-      document.getElementById('btn-master-dron')?.classList.add('activo');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      droneAngulo = (droneAngulo + 0.035) % (Math.PI * 2);
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2 + Math.cos(droneAngulo) * 28;
+      const cy = h / 2 + Math.sin(droneAngulo) * 18;
+
+      ctx.fillStyle = '#07111e';
+      ctx.fillRect(0, 0, w, h);
+
+      // Cuadrícula y radar táctico aéreo
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.16)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 26) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 26) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Barrido de radar
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+
+      // Mira central del dron
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy); ctx.lineTo(cx + 10, cy);
+      ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 10);
+      ctx.stroke();
+
+      ctx.fillStyle = '#10B981';
+      ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      const altTxt = document.getElementById('drone-hud-alt');
+      const rumboTxt = document.getElementById('drone-hud-rumbo');
+      if (altTxt) altTxt.innerText = 'ALT ' + (78 + Math.round(Math.sin(droneAngulo * 2) * 12)) + 'm';
+      if (rumboTxt) rumboTxt.innerText = 'HDG ' + String(Math.round((droneAngulo * 180) / Math.PI) % 360).padStart(3, '0') + '°';
+
+      droneAnimFrame = requestAnimationFrame(dibujarSimuladorDron);
     }
+
+    function abrirConsolaDron(modo = "PATRULLA AÉREA", objetivo = "ZONA OPERATIVA ER9") {
+      droneModoActual = modo;
+      droneObjetivoTexto = objetivo;
+      document.getElementById('panel-comandos-dron')?.classList.add('visible');
+      document.getElementById('btn-master-dron')?.classList.add('activo');
+
+      const box = document.getElementById('drone-cam-box');
+      const iframe = document.getElementById('drone-cam-iframe');
+      const canvas = document.getElementById('drone-sim-canvas');
+      const titulo = document.getElementById('drone-cam-titulo');
+      const hudModo = document.getElementById('drone-hud-modo');
+      const hudObj = document.getElementById('drone-hud-objetivo');
+
+      if (titulo) titulo.innerHTML = '<i class="fa-solid fa-video"></i> vivo - dron er9 (' + sanitizar(modo) + ')';
+      if (hudModo) hudModo.innerText = modo;
+      if (hudObj) hudObj.innerText = objetivo;
+
+      if (box) box.classList.remove('oculto');
+
+      const feed = String(DRONE_STREAM_URL || "").trim();
+      if (feed) {
+        if (canvas) canvas.style.display = 'none';
+        if (iframe) {
+          iframe.style.display = 'block';
+          if (iframe.src !== feed) iframe.src = feed;
+        }
+        if (droneAnimFrame) { cancelAnimationFrame(droneAnimFrame); droneAnimFrame = null; }
+      } else {
+        if (iframe) { iframe.style.display = 'none'; iframe.src = ""; }
+        if (canvas) canvas.style.display = 'block';
+        if (!droneAnimFrame) droneAnimFrame = requestAnimationFrame(dibujarSimuladorDron);
+      }
+    }
+
     function cerrarConsolaDron() {
       document.getElementById('panel-comandos-dron')?.classList.remove('visible');
-      const box = document.getElementById('drone-cam-box');
-      const frame = box?.querySelector('iframe');
-      if (frame) frame.src = "";
-      if (box) box.classList.add('oculto');
       document.getElementById('btn-master-dron')?.classList.remove('activo');
+      const box = document.getElementById('drone-cam-box');
+      const iframe = document.getElementById('drone-cam-iframe');
+      if (iframe) { iframe.src = ""; iframe.style.display = 'none'; }
+      if (box) box.classList.add('oculto');
+      if (droneAnimFrame) { cancelAnimationFrame(droneAnimFrame); droneAnimFrame = null; }
     }
+
     function toggleConsolaDron() {
       const p = document.getElementById('panel-comandos-dron');
-      (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron();
+      (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron("PATRULLA AÉREA", "ZONA OPERATIVA ER9");
     }
 
     function abrirCamaraMovil(nombre, ipDestino) {
@@ -757,7 +844,7 @@
           km_mes: Number(v.km_mes || 0),
           ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : 'no disponible',
           tipo_vehiculo: m.tipo_vehiculo || 'camion',
-          telefono: m.telefono || '',
+          telefono: m.telefono || v.telefono || '',
           correo: m.correo || '',
           ip: m.ip_camara || '',
           zona_actual: m.geocerca_asignada || ''
@@ -827,6 +914,7 @@
         card.onclick = () => enfocarMovil(m);
         card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (estadoActual === "En movimiento" ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
           '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill">' + badgeCarga + ' ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_mes.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
+          '<div class="card-ficha-extra"><span><i class="fa-solid fa-car-side"></i> ' + sanitizar(m.tipo_vehiculo) + '</span>' + (m.telefono ? '<span><i class="fa-solid fa-phone"></i> ' + sanitizar(m.telefono) + '</span>' : '<span><i class="fa-solid fa-phone"></i> sin tel</span>') + '</div>' +
           '<div class="card-acciones" onclick="event.stopPropagation()"><a href="' + urlStreet + '" target="_blank" class="btn-accion btn-street"><i class="fa-solid fa-street-view"></i></a><a href="' + urlWsp + '" target="_blank" class="btn-accion btn-wsp"><i class="fa-brands fa-whatsapp"></i></a><button class="btn-accion btn-ruta" onclick="cargarRutaMovil(\'' + idLimpio + '\', \'' + nomLimpio + '\')"><i class="fa-solid fa-route"></i></button><button class="btn-accion btn-drone" onclick="comandarDrone(\'' + nomLimpio + '\')"><i class="fa-solid fa-helicopter"></i></button><button class="btn-accion btn-cam" onclick="abrirCamaraMovil(\'' + nomLimpio + '\', \'' + sanitizar(m.ip) + '\')"><i class="fa-solid fa-video"></i></button></div>';
         fragmento.appendChild(card);
       });
@@ -862,10 +950,25 @@
     }
 
     function enfocarMovilPorId(id) { const m = flotaActual.find(x => x.id === id); if (m) enfocarMovil(m); }
-    function comandarDrone(nombreMovil) { abrirConsolaDron(); hablarWilson("Desplegando patrullaje de dron sobre el " + nombreMovil + ", jefe."); }
+    function comandarDrone(nombreMovil) {
+      abrirConsolaDron("SEGUIMIENTO AÉREO", "OBJETIVO: " + nombreMovil);
+      hablarWilson("Desplegando patrullaje de dron sobre el " + nombreMovil + ", jefe.");
+    }
     function ejecutarComandoGlobalDrone(accion) {
-      if (accion.includes("aterrizar") || accion.includes("retorno")) { cerrarConsolaDron(); hablarWilson("Dron retornando a base, jefe."); }
-      else { abrirConsolaDron(); hablarWilson("Comando de dron en ejecución: " + accion + ", jefe."); }
+      const low = normalizarTextoComando(accion);
+      if (low.includes("aterrizar") || low.includes("retorno") || low.includes("rtb")) {
+        cerrarConsolaDron();
+        hablarWilson("Dron retornando a base, jefe.");
+      } else if (low.includes("perimetro")) {
+        abrirConsolaDron("RUTA PERIMETRAL", "PERÍMETRO BASE ER9");
+        hablarWilson("Dron iniciando ruta perimetral, jefe.");
+      } else if (low.includes("seguimiento")) {
+        abrirConsolaDron("MODO SEGUIMIENTO", movilSeguimientoId ? ("MÓVIL " + movilSeguimientoId) : "FLOTA ACTIVA");
+        hablarWilson("Dron en modo seguimiento, jefe.");
+      } else {
+        abrirConsolaDron("DESPEGUE Y ÓRBITA", "PATRULLAJE AÉREO");
+        hablarWilson("Comando de dron en ejecución: " + accion + ", jefe.");
+      }
     }
 
     function podarPuntosRuta(puntosRaw) {
@@ -1077,8 +1180,13 @@
         return;
       }
       if (tLow.includes("dron") || tLow.includes("drone") || tLow.includes("despegar")) {
-        abrirConsolaDron();
-        hablarWilson("Dron desplegado, jefe.");
+        const movDron = buscarMovilEnFlota(texto);
+        if (movDron) {
+          comandarDrone(movDron.nombre);
+        } else {
+          abrirConsolaDron("DESPEGUE Y ÓRBITA", "ZONA OPERATIVA ER9");
+          hablarWilson("Dron desplegado, jefe.");
+        }
         return;
       }
       if (tLow.includes("cerrar camara") || tLow.includes("cerrar video")) {
@@ -1130,6 +1238,11 @@
       }
 
       if (movilDirecto) {
+        if (tLow.includes("telefono") || tLow.includes("celular") || tLow.includes("llamar")) {
+          const telTxt = movilDirecto.telefono ? ("su teléfono es " + movilDirecto.telefono) : "no tiene teléfono cargado";
+          enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " (" + movilDirecto.tipo_vehiculo + ") " + telTxt + ", jefe.");
+          return;
+        }
         if (tLow.includes("ultimo") || tLow.includes("hora") || tLow.includes("conexion") || tLow.includes("registro")) {
           enfocarMovil(movilDirecto, "El último registro del " + movilDirecto.nombre + " fue " + movilDirecto.ultimo_registro + ", jefe.");
           return;
@@ -1159,7 +1272,9 @@
         }
         if (tLow.includes("informe") || tLow.includes("detalle") || tLow.includes("ficha") || tLow.includes("todo")) {
           const velTxt = movilDirecto.velocidad > 0 ? ("en movimiento a " + movilDirecto.velocidad + " kilómetros por hora") : "detenido";
-          enfocarMovil(movilDirecto, "Ficha del " + movilDirecto.nombre + ": " + velTxt + ", combustible al " + movilDirecto.combustible + ", batería al " + movilDirecto.bateria + ", último registro " + movilDirecto.ultimo_registro + ", jefe.");
+          const telFicha = movilDirecto.telefono ? (", teléfono " + movilDirecto.telefono) : "";
+          const zonaFicha = movilDirecto.zona_actual ? (", zona " + movilDirecto.zona_actual) : "";
+          enfocarMovil(movilDirecto, "Ficha del " + movilDirecto.nombre + " (" + movilDirecto.tipo_vehiculo + zonaFicha + "): " + velTxt + ", combustible al " + movilDirecto.combustible + ", batería al " + movilDirecto.bateria + ", kilómetros del mes " + movilDirecto.km_mes.toFixed(1) + telFicha + ", último registro " + movilDirecto.ultimo_registro + ", jefe.");
           return;
         }
         if (tLow.includes("whatsapp") || tLow.includes("mensaje")) {
