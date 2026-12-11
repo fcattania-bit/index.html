@@ -46,6 +46,20 @@
       animation: none;
     }
 
+    .wilson-bars { display: inline-flex; align-items: center; gap: 2px; height: 11px; margin-left: 1px; }
+    .wilson-bars span { display: inline-block; width: 2px; height: 4px; border-radius: 2px; background: #C4B5FD; opacity: 0.45; transition: height 0.15s ease, opacity 0.15s ease; }
+    .wilson-badge.hablando-neon .wilson-bars span,
+    .wilson-burbuja-box.hablando-neon .wilson-bars span {
+      opacity: 1;
+      background: #22D3EE;
+      box-shadow: 0 0 7px #22D3EE;
+      animation: ondaVozBarra 0.4s infinite ease-in-out alternate;
+    }
+    .wilson-bars span:nth-child(2) { animation-delay: 0.1s; }
+    .wilson-bars span:nth-child(3) { animation-delay: 0.2s; }
+    .wilson-bars span:nth-child(4) { animation-delay: 0.3s; }
+    @keyframes ondaVozBarra { 0% { height: 3px; } 100% { height: 11px; } }
+
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
     .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
     .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.9); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 115px; }
@@ -129,7 +143,7 @@
     .btn-ruta { background-color: var(--accent-wilson); }
     .btn-drone { background-color: var(--accent-drone); color: #000; }
     .btn-cam { background-color: var(--accent-red); color: #FFF; }
-    #map { flex: 1; height: 100vh; width: 100%; background-color: #0b0f19; position: relative; }
+    #map { flex: 1; height: 100vh; min-height: 420px; width: 100%; background-color: #0b0f19; position: relative; }
     .custom-movil-label { background: rgba(17, 24, 39, 0.95); border-radius: 6px; padding: 4px 8px; color: #ffffff; font-family: 'Inter', sans-serif; font-size: 11px; white-space: nowrap; text-align: center; user-select: none; cursor: pointer; }
     .neonu-detenido { box-shadow: 0 0 6px rgba(255, 165, 0, 0.7); border: 1.5px solid #ffa500; }
     .neonu-movimiento { box-shadow: 0 0 8px rgba(16, 185, 129, 0.9); border: 1.5px solid var(--accent-green); }
@@ -154,7 +168,7 @@
     .cloud-badge { font-size: 0.58rem; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent-green); color: var(--accent-green); padding: 2px 5px; border-radius: 10px; font-weight: 700; }
     @media (max-width: 600px) {
       body { flex-direction: column; height: 100dvh; }
-      #map { order: 1; height: 50dvh !important; width: 100vw; flex: none; }
+      #map { order: 1; height: 50dvh !important; min-height: 260px; width: 100vw; flex: none; }
       #sidebar { order: 2; width: 100vw; min-width: 100vw; height: 50dvh !important; border-right: none; border-top: 2px solid var(--accent-cyan); }
       .drone-cam-container { width: 210px; height: 142px; bottom: 8px; left: 8px; }
       .movil-cam-container { width: 190px; height: 130px; bottom: 8px; right: 8px; }
@@ -174,14 +188,19 @@
           <button class="btn-mic-wilson" id="btn-mic-wilson" onclick="toggleMicrofonoWilson()" title="hablar con wilson"><i class="fa-solid fa-microphone"></i></button>
           <button class="btn-enviar-consulta" onclick="enviarConsultaTexto()" title="enviar a wilson"><i class="fa-solid fa-paper-plane"></i></button>
           <div class="wilson-badge" id="wilson-badge-neon" onclick="audioDesbloqueado = true; if ('speechSynthesis' in window) window.speechSynthesis.resume(); forzarReporteWilson();">
-            <span class="wilson-dot"></span><span>wilson</span><i class="fa-solid fa-volume-high"></i>
+            <span class="wilson-dot"></span><span>wilson</span>
+            <span class="wilson-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <i class="fa-solid fa-volume-high"></i>
           </div>
         </div>
       </div>
 
       <div id="wilson-burbuja-box">
         <div class="burbuja-top">
-          <span class="burbuja-titulo" id="burbuja-titulo"><i class="fa-solid fa-comment-dots"></i> burbuja wilson</span>
+          <span class="burbuja-titulo" id="burbuja-titulo">
+            <i class="fa-solid fa-comment-dots"></i> burbuja wilson
+            <span class="wilson-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          </span>
           <div style="display:flex; gap:6px; align-items:center;">
             <button onclick="mostrarListaComandosWilson(false)" style="background: transparent; border: 1px solid rgba(196,181,253,0.45); color: #DDD6FE; border-radius: 4px; padding: 1px 6px; font-size: 0.62rem; cursor: pointer;">comandos</button>
             <button onclick="cerrarBurbujaWilson()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
@@ -304,7 +323,7 @@
     if (sidebarEl) { L.DomEvent.disableClickPropagation(sidebarEl); L.DomEvent.disableScrollPropagation(sidebarEl); }
     if (listaMovilesEl) { L.DomEvent.disableClickPropagation(listaMovilesEl); L.DomEvent.disableScrollPropagation(listaMovilesEl); }
 
-    setTimeout(() => map.invalidateSize(), 300);
+    [250, 800].forEach(ms => setTimeout(() => map.invalidateSize(), ms));
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
@@ -322,15 +341,15 @@
     }
 
     const LISTA_COMANDOS_VOZ = [
-      { cat: "flota", ej: "\"resumen\" / \"reporte\" / \"ver todos\" / \"camiones\"" },
-      { cat: "novedades", ej: "\"novedades\" / \"alertas\" / \"novedades movil 5\"" },
+      { cat: "flota", ej: "\"resumen\" / \"reporte\" / \"ver todos\"" },
+      { cat: "novedades", ej: "\"novedades\" / \"alertas\"" },
       { cat: "ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\"" },
       { cat: "seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"dejar de seguir\"" },
       { cat: "telemetria", ej: "\"combustible movil 5\" / \"bateria\" / \"kilometros hoy\" / \"ficha movil 4\"" },
       { cat: "rutas", ej: "\"ruta movil 4\" / \"ruta movil 4 ayer\" / \"limpiar mapa\"" },
       { cat: "geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
       { cat: "camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\"" },
-      { cat: "dron", ej: "\"despegar dron\" / \"dron movil 5\" / \"aterrizar dron\"" },
+      { cat: "dron", ej: "\"despegar dron\" / \"aterrizar dron\"" },
       { cat: "contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\"" }
     ];
 
@@ -413,7 +432,6 @@
       (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron();
     }
 
-    // Cámara directa limpia sin depender de IP Webcam ni servicios externos pesados
     function abrirCamaraMovil(nombre, ipDestino) {
       const urlVideo = String(ipDestino || "").trim();
       if (!urlVideo || urlVideo === "undefined" || urlVideo.toLowerCase().includes("transmision en vivo") || urlVideo.toLowerCase().includes("transmisión en vivo")) {
@@ -457,21 +475,24 @@
       hablarWilson("Cámara cerrada, jefe.");
     }
 
-    function emitirBipMic(frecuencia = 920, duracion = 0.08) {
+    let _audioCtxWilson = null;
+    function emitirBipMic(frecuencia = 960, duracion = 0.11, volumen = 0.22) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(frecuencia, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duracion);
+        if (!_audioCtxWilson) _audioCtxWilson = new AudioCtx();
+        if (_audioCtxWilson.state === 'suspended') _audioCtxWilson.resume();
+
+        const osc = _audioCtxWilson.createOscillator();
+        const gain = _audioCtxWilson.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(frecuencia, _audioCtxWilson.currentTime);
+        gain.gain.setValueAtTime(volumen, _audioCtxWilson.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, _audioCtxWilson.currentTime + duracion);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(_audioCtxWilson.destination);
         osc.start();
-        osc.stop(ctx.currentTime + duracion);
+        osc.stop(_audioCtxWilson.currentTime + duracion);
       } catch (e) {}
     }
 
@@ -486,12 +507,14 @@
         return (l === 'es-ar' || l.startsWith('es-ar')) && !esVozMujer(v);
       });
       if (arVarones.length > 0) return arVarones.find(v => esVozVaron(v)) || arVarones[0];
+      const esAr = lista.filter(v => String(v.lang || "").toLowerCase().replace('_', '-').startsWith('es-ar'));
+      if (esAr.length > 0) return esAr[0];
       const esVarones = lista.filter(v => {
         const l = String(v.lang || "").toLowerCase().replace('_', '-');
         return l.startsWith('es') && !l.includes('es-es') && esVozVaron(v) && !esVozMujer(v);
       });
       if (esVarones.length > 0) return esVarones[0];
-      return lista.find(v => String(v.lang || "").toLowerCase().replace('_', '-').startsWith('es-ar')) || lista.find(v => String(v.lang || "").toLowerCase().startsWith('es')) || null;
+      return lista.find(v => String(v.lang || "").toLowerCase().replace('_', '-').startsWith('es')) || null;
     }
 
     function cargarVocesDisponibles() {
@@ -508,6 +531,9 @@
     }
 
     function desbloquearVozWilson(iniciarMic = false) {
+      if (_audioCtxWilson && _audioCtxWilson.state === 'suspended') {
+        _audioCtxWilson.resume().catch(() => {});
+      }
       if (audioDesbloqueado) return;
       audioDesbloqueado = true;
       if ('speechSynthesis' in window) window.speechSynthesis.resume();
@@ -525,20 +551,23 @@
       }
       if (!audioDesbloqueado) textoPendienteVoz = textoLimpio;
       if (!vozArgentinaElegida) cargarVocesDisponibles();
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-      window.locucionActual = new SpeechSynthesisUtterance(textoLimpio);
-      window.locucionActual.lang = vozArgentinaElegida ? vozArgentinaElegida.lang : 'es-AR';
-      window.locucionActual.rate = 1.05;
-      window.locucionActual.pitch = vozArgentinaElegida ? 0.94 : 0.86;
-      if (vozArgentinaElegida) window.locucionActual.voice = vozArgentinaElegida;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      try { window.speechSynthesis.resume(); } catch (e) {}
 
-      window.locucionActual.onstart = () => setEstadoNeonWilson(true);
-      window.locucionActual.onend = () => setEstadoNeonWilson(false);
-      window.locucionActual.onerror = () => setEstadoNeonWilson(false);
+      setTimeout(() => {
+        window.locucionActual = new SpeechSynthesisUtterance(textoLimpio);
+        window.locucionActual.lang = vozArgentinaElegida ? vozArgentinaElegida.lang : 'es-AR';
+        window.locucionActual.rate = 1.06;
+        window.locucionActual.pitch = vozArgentinaElegida ? 0.94 : 0.88;
+        if (vozArgentinaElegida) window.locucionActual.voice = vozArgentinaElegida;
 
-      setEstadoNeonWilson(true);
-      window.speechSynthesis.speak(window.locucionActual);
+        window.locucionActual.onstart = () => setEstadoNeonWilson(true);
+        window.locucionActual.onend = () => setEstadoNeonWilson(false);
+        window.locucionActual.onerror = () => setEstadoNeonWilson(false);
+
+        setEstadoNeonWilson(true);
+        window.speechSynthesis.speak(window.locucionActual);
+      }, 30);
     }
 
     function hablarWilson(textoOriginal, esAlertaEstado = false) {
@@ -562,7 +591,7 @@
         escuchandoAhora = true;
         ordenEjecutadaEnTurno = false;
         setEstadoNeonWilson(false);
-        emitirBipMic(920, 0.08);
+        emitirBipMic(960, 0.11, 0.22);
         document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, jefe..."; }
@@ -591,7 +620,7 @@
 
       rec.onerror = () => {
         escuchandoAhora = false;
-        emitirBipMic(520, 0.08);
+        emitirBipMic(540, 0.11, 0.22);
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
@@ -599,7 +628,7 @@
 
       rec.onend = () => {
         escuchandoAhora = false;
-        emitirBipMic(520, 0.08);
+        emitirBipMic(540, 0.11, 0.22);
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
@@ -616,10 +645,10 @@
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, jefe."); return; }
       if (escuchandoAhora) {
-        emitirBipMic(520, 0.08);
+        emitirBipMic(540, 0.11, 0.22);
         try { reconocimientoVoz.stop(); } catch(e) {}
       } else {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch(e) {}
         setEstadoNeonWilson(false);
         try { reconocimientoVoz.start(); } catch(e) {}
       }
@@ -940,10 +969,11 @@
       panelLeyenda.innerHTML = '';
       zonas.forEach((z, idx) => {
         const numLabel = idx + 1;
-        const circulo = L.circle([z.lat, z.lng], { radius: z.radio_metros, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5 });
-        circulo.bindTooltip('#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
+        const radioNum = Number(z.radio_metros || z.radio || 0);
+        const circulo = L.circle([z.lat, z.lng], { radius: radioNum, color: '#06B6D4', fillColor: '#06B6D4', fillOpacity: 0.18, weight: 2.5 });
+        circulo.bindTooltip('#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + radioNum + 'm)', { permanent: true, direction: 'center', className: 'custom-movil-label' });
         capaGeocercas.addLayer(circulo);
-        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + z.radio_metros + ' m)</span></div>';
+        panelLeyenda.innerHTML += '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background: #06B6D4"></div><span>#' + numLabel + ' ' + sanitizar(z.nombre) + ' (' + radioNum + ' m)</span></div>';
       });
       capaGeocercas.addTo(map);
       map.fitBounds(capaGeocercas.getBounds(), { padding: [50, 50] });
@@ -956,8 +986,10 @@
       let limpio = String(frase || "")
         .toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/\bgeo\s+cerca\b/g, "geocerca")
+        .replace(/(\d)[.\s]+(?=\d{3}\b)/g, "$1")
+        .replace(/\bgeo\s*cerca\b|\bgeo\s*serca\b|\bgeoserka\b/g, "geocerca")
         .replace(/[^\w\s]/gi, ' ')
+        .replace(/\s+/g, ' ')
         .trim();
       const numMap = {
         "uno": "1", "una": "1", "dos": "2", "tres": "3", "cuatro": "4",
@@ -1019,15 +1051,16 @@
       }
       if (tLow.includes("editar geocerca") || tLow.includes("modificar geocerca")) {
         const matchGeo = tLow.match(/geocerca\s*(\d+)/);
-        const matchRad = tLow.match(/(\d+)\s*(?:m|mts|metros)?$/);
-        if (matchGeo && matchRad && geocercasActuales[parseInt(matchGeo[1]) - 1]) {
-          const z = geocercasActuales[parseInt(matchGeo[1]) - 1];
-          const nuevoRadio = parseInt(matchRad[1], 10);
-          await sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id);
-          const { data: geos } = await sb.from('geocercas').select('*').order('id', { ascending: true });
-          geocercasActuales = geos || [];
+        const restoSinGeo = matchGeo ? tLow.replace(matchGeo[0], " ") : tLow;
+        const matchRad = restoSinGeo.match(/(\d+)\s*(?:m|mts|metros)?\b/);
+        const nuevoRadio = matchRad ? parseInt(matchRad[1], 10) : NaN;
+        if (matchGeo && !isNaN(nuevoRadio) && nuevoRadio > 0 && geocercasActuales[parseInt(matchGeo[1], 10) - 1]) {
+          const z = geocercasActuales[parseInt(matchGeo[1], 10) - 1];
+          z.radio_metros = nuevoRadio;
+          z.radio = nuevoRadio;
           mostrarGeocercasEnMapa(geocercasActuales, true);
-          hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros en Supabase, jefe.");
+          hablarWilson("Radio de " + z.nombre + " actualizado a " + nuevoRadio + " metros, jefe.");
+          sb.from('geocercas').update({ radio_metros: nuevoRadio }).eq('id', z.id).then(() => {});
           return;
         }
         hablarWilson("Decime el número de geocerca y los metros, por ejemplo: editar geocerca 1 a 500 metros, jefe.");
