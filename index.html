@@ -870,6 +870,35 @@
       }
     }
 
+    function normalizarTelefonoWhatsApp(telRaw) {
+      const digitos = String(telRaw || "").replace(/\D+/g, "");
+      if (!digitos) return "";
+      if (digitos.startsWith("549") && digitos.length >= 12) return digitos;
+      if (digitos.startsWith("54") && digitos.length >= 12) return digitos;
+      if (digitos.length === 10) return "549" + digitos;
+      return digitos;
+    }
+
+    function armarUrlWhatsAppMovil(m) {
+      if (!m || !coordenadaValidaRegional(m.lat, m.lng)) return null;
+      const estadoTxt = m.estado || "Detenido";
+      const velTxt = Number(m.velocidad || 0);
+      const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
+      const mensaje =
+        "*Búnker ER9 - Ubicación de " + m.nombre + "*\n" +
+        "Estado: " + estadoTxt + "\n" +
+        "Velocidad: " + velTxt + " km/h\n" +
+        "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
+        "Mapa: " + mapsUrl;
+
+      const telLimpio = normalizarTelefonoWhatsApp(m.telefono);
+      const baseUrl = telLimpio
+        ? ("https://api.whatsapp.com/send?phone=" + telLimpio + "&text=")
+        : "https://api.whatsapp.com/send?text=";
+
+      return baseUrl + encodeURIComponent(mensaje);
+    }
+
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
@@ -946,8 +975,7 @@
 
         const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
         const urlStreet = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + m.lat + "," + m.lng) : "#";
-        const mapsUrl = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps?q=" + m.lat + "," + m.lng) : "";
-        const urlWsp = mapsUrl ? ("https://api.whatsapp.com/send?text=" + encodeURIComponent("*ubicación de " + m.nombre + "*\nestado: " + estadoActual + "\nvelocidad: " + vel + " km/h\nmaps: " + mapsUrl)) : "#";
+        const urlWsp = armarUrlWhatsAppMovil(m) || "#";
         const badgeCarga = m.cargando
           ? '<i class="fa-solid fa-plug" title="Cargando" style="color:#10B981;"></i>'
           : '<i class="fa-solid fa-battery-half" title="Sin carga"></i>';
@@ -1052,7 +1080,7 @@
       const desde = fechaSel + "T00:00:00-03:00";
       const hasta = fechaSel + "T23:59:59-03:00";
 
-      const { data: puntos, error } = await sb
+      let { data: puntos, error } = await sb
         .from('radar_historial')
         .select('*')
         .eq('id_canonico', idMovil)
@@ -1061,9 +1089,24 @@
         .order('creado_en', { ascending: true })
         .limit(1500);
 
+      let etiquetaFecha = fechaSel;
+
+      if (!error && (!puntos || puntos.length === 0)) {
+        const respUlt = await sb
+          .from('radar_historial')
+          .select('*')
+          .eq('id_canonico', idMovil)
+          .order('creado_en', { ascending: false })
+          .limit(200);
+        if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
+          puntos = respUlt.data.reverse();
+          etiquetaFecha = "últimos registros";
+        }
+      }
+
       limpiarRutaMapa();
       if (error || !puntos || puntos.length === 0) {
-        hablarWilson("No se registran posiciones guardadas para el " + nombreMovil + " en esa fecha, socio.");
+        hablarWilson("No se registran posiciones guardadas para el " + nombreMovil + ", socio.");
         return;
       }
 
@@ -1090,7 +1133,7 @@
       capaRutaActual.addTo(map);
       map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], animate: false });
       document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
-      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(fechaSel) + ' (' + coords.length + ' pts limpios de ' + puntos.length + ')</span></div>';
+      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(etiquetaFecha) + ' (' + coords.length + ' pts limpios de ' + puntos.length + ')</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
       hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos limpios, socio.");
     }
@@ -1166,20 +1209,6 @@
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
       hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
-    }
-
-    function armarUrlWhatsAppMovil(m) {
-      if (!m || !coordenadaValidaRegional(m.lat, m.lng)) return null;
-      const estadoTxt = m.estado || "Detenido";
-      const velTxt = Number(m.velocidad || 0);
-      const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
-      const mensaje =
-        "*Búnker ER9 - Ubicación de " + m.nombre + "*\n" +
-        "Estado: " + estadoTxt + "\n" +
-        "Velocidad: " + velTxt + " km/h\n" +
-        "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
-        "Mapa: " + mapsUrl;
-      return "https://api.whatsapp.com/send?text=" + encodeURIComponent(mensaje);
     }
 
     async function enviarConsultaTexto() {
