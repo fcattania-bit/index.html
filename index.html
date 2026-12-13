@@ -61,8 +61,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 15px;
+      width: 26px;
+      height: 14px;
       border-radius: 999px;
       background: rgba(37, 99, 235, 0.16);
       border: 1px solid rgba(56, 189, 248, 0.5);
@@ -70,7 +70,7 @@
       transition: all 0.15s ease;
     }
     .wilson-boca-abstracta .labio-linea {
-      width: 15px;
+      width: 14px;
       height: 2.5px;
       border-radius: 999px;
       background: #38BDF8;
@@ -83,7 +83,7 @@
     }
     body.wilson-hablando-activo .wilson-boca-abstracta .labio-linea {
       height: 7px;
-      width: 18px;
+      width: 17px;
       background: #E0F2FE;
       box-shadow: 0 0 9px #22D3EE;
       animation: modularBocaAbstracta 0.24s infinite alternate ease-in-out;
@@ -127,10 +127,25 @@
 
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
     .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
-    .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.95); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 132px; }
+    .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.95); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 108px; }
     .caja-consulta-wilson input::placeholder { color: var(--text-muted); }
     .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
     .btn-enviar-consulta:hover { background: #7C3AED; box-shadow: 0 0 8px var(--accent-wilson); }
+
+    .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
+    .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
+    .btn-mic-wilson.escuchando {
+      background: #DC2626;
+      border: 1.5px solid #FCA5A5;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px #EF4444, 0 0 24px rgba(239, 68, 68, 0.9);
+      animation: latidoMicRojo 0.9s infinite;
+    }
+    @keyframes latidoMicRojo {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9), 0 0 12px #EF4444; }
+      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0), 0 0 20px #EF4444; }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 12px #EF4444; }
+    }
 
     #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; transition: all 0.18s ease; }
     #wilson-burbuja-box.visible { display: flex; }
@@ -255,7 +270,8 @@
           <span class="cloud-badge" id="estado-nube">V10 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
-          <input type="text" id="input-consulta" placeholder="dictá con Voice o escribí..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
+          <input type="text" id="input-consulta" placeholder="pregunte a wilson..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
+          <button class="btn-mic-wilson" id="btn-mic-wilson" onclick="toggleMicrofonoWilson()" title="micrófono wilson"><i class="fa-solid fa-microphone"></i></button>
           <button class="btn-enviar-consulta" onclick="enviarConsultaTexto()" title="enviar a wilson"><i class="fa-solid fa-paper-plane"></i></button>
           <span class="wilson-boca-abstracta" id="wilson-boca-abstracta" title="modulación de voz wilson">
             <span class="labio-linea"></span>
@@ -417,8 +433,8 @@
     let maestrosMap = {}, flotaActual = [], alertasActuales = [], geocercasActuales = [];
     let capaGeocercas = null, estadosPreviosMoviles = {}, ultimoAvisoEstadoTs = {}, primeraVez = true;
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
-    let idAlertaActiva = null, wilsonHablando = false;
-    let droneAnimFrame = null, droneAngulo = 0;
+    let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
+    let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
     window.locucionActual = null;
 
     function setMarcoAlertaDashboard(activa) {
@@ -773,20 +789,72 @@
       });
     }
 
-    // Disparo rápido cuando Voice o el teclado vuelcan texto en #input-consulta
-    let _timerAutoEnvioVoice = null;
-    const inputConsultaEl = document.getElementById('input-consulta');
-    if (inputConsultaEl) {
-      inputConsultaEl.addEventListener('input', () => {
-        clearTimeout(_timerAutoEnvioVoice);
-        const val = inputConsultaEl.value.trim();
-        if (val.length < 2) return;
-        _timerAutoEnvioVoice = setTimeout(() => {
-          if (document.getElementById('input-consulta')?.value.trim() === val) {
-            enviarConsultaTexto();
-          }
-        }, 350);
-      });
+    function inicializarReconocimientoVoz() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+      const rec = new SpeechRecognition();
+      rec.lang = 'es-AR';
+      rec.continuous = false;
+      rec.interimResults = true;
+
+      rec.onstart = () => {
+        escuchandoAhora = true;
+        ordenEjecutadaEnTurno = false;
+        document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) { input.value = ''; input.placeholder = "hablá ahora, socio..."; }
+        abrirBurbujaTranscripcion("Escuchando... hablá ahora, socio.", false);
+      };
+
+      rec.onresult = (event) => {
+        if (ordenEjecutadaEnTurno) return;
+        let parcial = "";
+        let finalTexto = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = String(event.results[i][0].transcript || "").trim();
+          if (event.results[i].isFinal) finalTexto += (finalTexto ? " " : "") + t;
+          else parcial += (parcial ? " " : "") + t;
+        }
+        const visible = (finalTexto || parcial).trim();
+        const input = document.getElementById('input-consulta');
+        if (input && visible) input.value = visible;
+        if (visible) abrirBurbujaTranscripcion(visible + (finalTexto ? "" : " ..."), false);
+
+        if (finalTexto.trim()) {
+          ordenEjecutadaEnTurno = true;
+          enviarConsultaTexto();
+        }
+      };
+
+      rec.onerror = () => {
+        escuchandoAhora = false;
+        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+      };
+
+      rec.onend = () => {
+        escuchandoAhora = false;
+        document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
+        const input = document.getElementById('input-consulta');
+        if (input) input.placeholder = "pregunte a wilson...";
+        if (!ordenEjecutadaEnTurno && input && input.value.trim().length > 1) {
+          ordenEjecutadaEnTurno = true;
+          enviarConsultaTexto();
+        }
+      };
+      return rec;
+    }
+
+    function toggleMicrofonoWilson() {
+      audioDesbloqueado = true;
+      if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
+      if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, socio."); return; }
+      if (escuchandoAhora) {
+        try { reconocimientoVoz.stop(); } catch (e) {}
+      } else {
+        try { reconocimientoVoz.start(); } catch (e) {}
+      }
     }
 
     function coordenadaValidaRegional(lat, lng) {
