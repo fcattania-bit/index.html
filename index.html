@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sistema ER9 - Control de Flota y Dron V10 Cloud</title>
+  <title>Sistema ER9 - Control de Flota y Dron V10</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -18,145 +18,63 @@
     body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-main); height: 100vh; width: 100vw; display: flex; flex-direction: row; overflow: hidden; }
     .mapa-modo-noche { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7); }
 
-    /* Marco perimetral completo del dashboard parpadeando en alerta */
     .dashboard-alerta-marco {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2500;
-      border: 4px solid transparent;
-      box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0);
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      position: fixed; inset: 0; pointer-events: none; z-index: 2500;
+      border: 4px solid transparent; box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0);
+      opacity: 0; transition: opacity 0.2s ease;
     }
     body.alerta-marco-activa .dashboard-alerta-marco {
-      opacity: 1;
-      border-color: rgba(239, 68, 68, 0.95);
+      opacity: 1; border-color: rgba(239, 68, 68, 0.95);
       animation: parpadeoMarcoAlerta 0.85s infinite alternate ease-in-out;
     }
     @keyframes parpadeoMarcoAlerta {
-      0% {
-        border-color: rgba(239, 68, 68, 0.35);
-        box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.25), 0 0 12px rgba(239, 68, 68, 0.3);
-      }
-      100% {
-        border-color: rgba(239, 68, 68, 1);
-        box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.6), 0 0 30px rgba(239, 68, 68, 0.85);
-      }
+      0% { border-color: rgba(239, 68, 68, 0.35); box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.25), 0 0 12px rgba(239, 68, 68, 0.3); }
+      100% { border-color: rgba(239, 68, 68, 1); box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.6), 0 0 30px rgba(239, 68, 68, 0.85); }
     }
 
     #sidebar { width: 350px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
-    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
-    .header-panel.wilson-hablando-panel,
-    body.wilson-hablando-activo .header-panel {
-      border-bottom-color: #22D3EE;
-      box-shadow: inset 0 -2px 18px rgba(37, 99, 235, 0.45), 0 4px 22px rgba(34, 211, 238, 0.32);
-    }
+    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; }
+    .header-panel.wilson-hablando-panel, body.wilson-hablando-activo .header-panel { border-bottom-color: #22D3EE; box-shadow: inset 0 -2px 18px rgba(37, 99, 235, 0.45), 0 4px 22px rgba(34, 211, 238, 0.32); }
 
     .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
     .title-row h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent-cyan); }
 
-    /* Expresión abstracta de modulación de voz (sin rostro ni mascota) */
-    .wilson-boca-abstracta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 14px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      padding: 0 4px;
-      transition: all 0.15s ease;
-    }
-    .wilson-boca-abstracta .labio-linea {
-      width: 14px;
-      height: 2.5px;
-      border-radius: 999px;
-      background: #38BDF8;
-      transition: transform 0.12s ease, height 0.12s ease, background-color 0.12s ease;
-    }
-    body.wilson-hablando-activo .wilson-boca-abstracta {
-      background: rgba(6, 182, 212, 0.28);
-      border-color: #22D3EE;
-      box-shadow: 0 0 12px rgba(34, 211, 238, 0.8), 0 0 22px rgba(37, 99, 235, 0.6);
-    }
-    body.wilson-hablando-activo .wilson-boca-abstracta .labio-linea {
-      height: 7px;
-      width: 17px;
-      background: #E0F2FE;
-      box-shadow: 0 0 9px #22D3EE;
-      animation: modularBocaAbstracta 0.24s infinite alternate ease-in-out;
-    }
-    @keyframes modularBocaAbstracta {
-      0%   { transform: scaleX(0.75) scaleY(0.55); }
-      50%  { transform: scaleX(1.18) scaleY(1.25); }
-      100% { transform: scaleX(0.9) scaleY(0.75); }
-    }
+    .wilson-boca-abstracta { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 14px; border-radius: 999px; background: rgba(37, 99, 235, 0.16); border: 1px solid rgba(56, 189, 248, 0.5); padding: 0 4px; }
+    .wilson-boca-abstracta .labio-linea { width: 14px; height: 2.5px; border-radius: 999px; background: #38BDF8; transition: all 0.12s ease; }
+    body.wilson-hablando-activo .wilson-boca-abstracta { background: rgba(6, 182, 212, 0.28); border-color: #22D3EE; box-shadow: 0 0 12px rgba(34, 211, 238, 0.8); }
+    body.wilson-hablando-activo .wilson-boca-abstracta .labio-linea { height: 7px; width: 17px; background: #E0F2FE; box-shadow: 0 0 9px #22D3EE; animation: modularBocaAbstracta 0.24s infinite alternate ease-in-out; }
+    @keyframes modularBocaAbstracta { 0% { transform: scaleX(0.75) scaleY(0.55); } 50% { transform: scaleX(1.18) scaleY(1.25); } 100% { transform: scaleX(0.9) scaleY(0.75); } }
 
-    .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
-    .wilson-badge.hablando-neon,
-    body.wilson-hablando-activo .wilson-badge {
-      background: linear-gradient(90deg, rgba(37, 99, 235, 0.55) 0%, rgba(6, 182, 212, 0.5) 100%);
-      border: 1.5px solid #22D3EE;
-      color: #FFFFFF;
-      box-shadow: 0 0 12px #22D3EE, 0 0 24px rgba(37, 99, 235, 0.85);
-      transform: scale(1.03);
-    }
+    .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+    .wilson-badge.hablando-neon, body.wilson-hablando-activo .wilson-badge { background: linear-gradient(90deg, rgba(37, 99, 235, 0.55) 0%, rgba(6, 182, 212, 0.5) 100%); border: 1.5px solid #22D3EE; color: #FFFFFF; box-shadow: 0 0 12px #22D3EE; }
 
-    .wilson-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-wilson); box-shadow: 0 0 6px var(--accent-wilson); animation: pulse 1.5s infinite; }
-    body.wilson-hablando-activo .wilson-dot {
-      width: 8px; height: 8px;
-      background-color: #22D3EE;
-      box-shadow: 0 0 10px #22D3EE;
-      animation: none;
-    }
+    .wilson-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-wilson); animation: pulse 1.5s infinite; }
+    body.wilson-hablando-activo .wilson-dot { width: 8px; height: 8px; background-color: #22D3EE; animation: none; }
 
     .wilson-bars { display: inline-flex; align-items: center; gap: 2px; height: 11px; margin-left: 1px; }
-    .wilson-bars span { display: inline-block; width: 2px; height: 4px; border-radius: 2px; background: #C4B5FD; opacity: 0.45; transition: height 0.15s ease, opacity 0.15s ease; }
-    body.wilson-hablando-activo .wilson-bars span {
-      opacity: 1;
-      background: #22D3EE;
-      box-shadow: 0 0 7px #22D3EE;
-      animation: ondaVozBarra 0.35s infinite ease-in-out alternate;
-    }
+    .wilson-bars span { display: inline-block; width: 2px; height: 4px; border-radius: 2px; background: #C4B5FD; opacity: 0.45; }
+    body.wilson-hablando-activo .wilson-bars span { opacity: 1; background: #22D3EE; animation: ondaVozBarra 0.35s infinite ease-in-out alternate; }
     .wilson-bars span:nth-child(2) { animation-delay: 0.1s; }
     .wilson-bars span:nth-child(3) { animation-delay: 0.2s; }
     .wilson-bars span:nth-child(4) { animation-delay: 0.3s; }
     @keyframes ondaVozBarra { 0% { height: 3px; } 100% { height: 11px; } }
-
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
     .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
     .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.95); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 108px; }
     .caja-consulta-wilson input::placeholder { color: var(--text-muted); }
-    .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
-    .btn-enviar-consulta:hover { background: #7C3AED; box-shadow: 0 0 8px var(--accent-wilson); }
+    .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; }
+    .btn-enviar-consulta:hover { background: #7C3AED; }
 
-    .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; transition: all 0.2s; }
+    .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; }
     .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
-    .btn-mic-wilson.escuchando {
-      background: #DC2626;
-      border: 1.5px solid #FCA5A5;
-      color: #FFFFFF;
-      box-shadow: 0 0 12px #EF4444, 0 0 24px rgba(239, 68, 68, 0.9);
-      animation: latidoMicRojo 0.9s infinite;
-    }
-    @keyframes latidoMicRojo {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9), 0 0 12px #EF4444; }
-      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0), 0 0 20px #EF4444; }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 12px #EF4444; }
-    }
+    .btn-mic-wilson.escuchando { background: #DC2626; border: 1.5px solid #FCA5A5; color: #FFFFFF; box-shadow: 0 0 12px #EF4444; animation: latidoMicRojo 0.9s infinite; }
+    @keyframes latidoMicRojo { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9); } 70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
 
-    #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; transition: all 0.18s ease; }
+    #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
     #wilson-burbuja-box.visible { display: flex; }
-    body.wilson-hablando-activo #wilson-burbuja-box {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1.5px solid #22D3EE;
-      box-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
-    }
     .burbuja-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 1px solid rgba(139, 92, 246, 0.35); padding-bottom: 4px; }
     .burbuja-titulo { font-weight: 800; color: #C4B5FD; display: flex; align-items: center; gap: 5px; }
-    body.wilson-hablando-activo .burbuja-titulo { color: #67E8F9; }
     .burbuja-texto-vivo { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #FFFFFF; background: rgba(11, 15, 25, 0.65); padding: 5px 7px; border-radius: 5px; border: 1px dashed rgba(196, 181, 253, 0.45); min-height: 24px; word-break: break-word; }
     .burbuja-comandos-lista { display: flex; flex-direction: column; gap: 4px; line-height: 1.35; }
     .burbuja-cmd-item b { color: #06B6D4; }
@@ -165,7 +83,7 @@
     #seguimiento-banner.visible { display: flex; }
     .btn-stop-seg { background: var(--accent-cyan); color: #000; border: none; border-radius: 4px; padding: 2px 7px; font-size: 0.63rem; font-weight: 800; cursor: pointer; }
 
-    #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); color: #FFFFFF; padding: 7px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
+    #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; color: #FFFFFF; padding: 7px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
     .alerta-icono-campana { display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #FEE2E2; animation: repiqueCampana 1s infinite ease-in-out; }
     @keyframes repiqueCampana { 0% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
     .alerta-cuerpo { display: flex; align-items: center; gap: 8px; flex: 1; }
@@ -222,19 +140,8 @@
 
     .drone-boca-rayita { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 12px; }
     .drone-boca-rayita .rayita { width: 12px; height: 2.5px; border-radius: 999px; background: #F59E0B; transition: transform 0.12s ease, background-color 0.12s ease; }
-    .drone-cam-container.boca-activa .drone-boca-rayita .rayita,
-    body.wilson-hablando-activo .drone-boca-rayita .rayita {
-      width: 16px;
-      height: 5px;
-      background: #22D3EE;
-      box-shadow: 0 0 8px #22D3EE;
-      animation: bocaRayitaPulso 0.25s infinite alternate ease-in-out;
-    }
-    @keyframes bocaRayitaPulso {
-      0%   { transform: scaleX(0.6) translateY(0px); }
-      50%  { transform: scaleX(1.2) translateY(-1px); }
-      100% { transform: scaleX(0.85) translateY(1px); }
-    }
+    .drone-cam-container.boca-activa .drone-boca-rayita .rayita, body.wilson-hablando-activo .drone-boca-rayita .rayita { width: 16px; height: 5px; background: #22D3EE; box-shadow: 0 0 8px #22D3EE; animation: bocaRayitaPulso 0.25s infinite alternate ease-in-out; }
+    @keyframes bocaRayitaPulso { 0% { transform: scaleX(0.6) translateY(0px); } 50% { transform: scaleX(1.2) translateY(-1px); } 100% { transform: scaleX(0.85) translateY(1px); } }
 
     .movil-cam-container { position: absolute; bottom: 20px; right: 20px; width: 300px; height: 210px; background-color: var(--bg-panel); border: 2px solid var(--accent-red); border-radius: 8px; z-index: 1100; overflow: hidden; display: flex; flex-direction: column; }
     .movil-cam-container.oculto { display: none !important; }
@@ -352,9 +259,7 @@
       <div class="drone-cam-header">
         <span id="drone-cam-titulo"><i class="fa-solid fa-video"></i> vivo - dron er9</span>
         <div style="display: flex; align-items: center; gap: 6px;">
-          <span class="drone-boca-rayita" id="drone-boca-rayita" title="modulación dron">
-            <span class="rayita"></span>
-          </span>
+          <span class="drone-boca-rayita" id="drone-boca-rayita" title="modulación dron"><span class="rayita"></span></span>
           <span style="font-size: 0.55rem; color: #10B981;"><i class="fa-solid fa-circle"></i> rec</span>
           <button onclick="cerrarConsolaDron()" style="background: transparent; border: none; color: #FFF; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
         </div>
@@ -453,12 +358,12 @@
     const LISTA_COMANDOS_VOZ = [
       { cat: "1. flota y reporte", ej: "\"resumen\" / \"reporte\" / \"ver todos\" / \"toda la flota\"" },
       { cat: "2. novedades y alertas", ej: "\"novedades\" / \"alertas\" / \"resumen de alertas\"" },
-      { cat: "3. ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\" / \"conexion movil 4\"" },
-      { cat: "4. seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"acompanar movil 7\" / \"dejar de seguir\"" },
+      { cat: "3. ubicar y hora", ej: "\"movil 4\" / \"ultimo registro movil 8\" / \"hora movil 4\"" },
+      { cat: "4. seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"dejar de seguir\"" },
       { cat: "5. telemetria y ficha", ej: "\"combustible movil 5\" / \"bateria movil 4\" / \"kilometros hoy\" / \"ficha movil 4\" / \"telefono movil 4\"" },
-      { cat: "6. rutas y limpieza", ej: "\"ruta movil 4\" / \"recorrido movil 5\" / \"ruta movil 4 ayer\" / \"limpiar mapa\" / \"sacar ruta\"" },
+      { cat: "6. rutas y limpieza", ej: "\"ruta movil 4\" / \"recorrido movil 5\" / \"ruta movil 4 ayer\" / \"limpiar mapa\"" },
       { cat: "7. geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
-      { cat: "8. camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\" / \"street movil 4\"" },
+      { cat: "8. camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\"" },
       { cat: "9. dron er9", ej: "\"despegar dron\" / \"dron movil 5\" / \"ruta perimetral\" / \"aterrizar dron\" / \"rtb\"" },
       { cat: "10. contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\" / \"cerrar burbuja\"" }
     ];
@@ -564,12 +469,8 @@
 
       ctx.strokeStyle = 'rgba(6, 182, 212, 0.16)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 26) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y < h; y += 26) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
+      for (let x = 0; x < w; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
       ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
       ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.stroke();
@@ -791,11 +692,16 @@
 
     function inicializarReconocimientoVoz() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return null;
+      if (!SpeechRecognition) {
+        abrirBurbujaTranscripcion("Este navegador no soporta reconocimiento de voz.", false);
+        return null;
+      }
+
       const rec = new SpeechRecognition();
       rec.lang = 'es-AR';
       rec.continuous = false;
       rec.interimResults = true;
+      rec.maxAlternatives = 1;
 
       rec.onstart = () => {
         escuchandoAhora = true;
@@ -811,8 +717,10 @@
         let parcial = "";
         let finalTexto = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const t = String(event.results[i][0].transcript || "").trim();
-          if (event.results[i].isFinal) finalTexto += (finalTexto ? " " : "") + t;
+          const res = event.results[i];
+          const t = String(res[0]?.transcript || "").trim();
+          if (!t) continue;
+          if (res.isFinal) finalTexto += (finalTexto ? " " : "") + t;
           else parcial += (parcial ? " " : "") + t;
         }
         const visible = (finalTexto || parcial).trim();
@@ -826,11 +734,20 @@
         }
       };
 
-      rec.onerror = () => {
+      rec.onerror = (event) => {
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
+        const cod = event?.error || "error";
+        let msg = "No pude tomar audio (" + cod + "). Revisá el permiso del micrófono.";
+        if (cod === "not-allowed" || cod === "service-not-allowed") {
+          msg = "Permiso de micrófono bloqueado. Habilitalo en el navegador.";
+        } else if (cod === "no-speech") {
+          msg = "No detecté voz. Tocá el micrófono de nuevo y hablá cerca.";
+        }
+        abrirBurbujaTranscripcion(msg, false);
+        hablarWilson(msg);
       };
 
       rec.onend = () => {
@@ -838,7 +755,8 @@
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
-        if (!ordenEjecutadaEnTurno && input && input.value.trim().length > 1) {
+        const textoActual = input ? input.value.trim() : "";
+        if (!ordenEjecutadaEnTurno && textoActual.length > 1) {
           ordenEjecutadaEnTurno = true;
           enviarConsultaTexto();
         }
@@ -848,6 +766,13 @@
 
     function toggleMicrofonoWilson() {
       audioDesbloqueado = true;
+      try {
+        if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+          setEstadoNeonWilson(false);
+        }
+      } catch (e) {}
+
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, socio."); return; }
       if (escuchandoAhora) {
