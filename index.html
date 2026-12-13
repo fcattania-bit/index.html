@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sistema ER9 - Control de Flota y Dron V8 Cloud</title>
+  <title>Sistema ER9 - Control de Flota y Dron V10 Cloud</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -252,7 +252,7 @@
       <div class="title-row">
         <div style="display:flex; align-items:center; gap:5px;">
           <h1>Sistema ER9</h1>
-          <span class="cloud-badge" id="estado-nube">V8 LIVE</span>
+          <span class="cloud-badge" id="estado-nube">V10 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
           <input type="text" id="input-consulta" placeholder="dictá con Voice o escribí..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
@@ -820,7 +820,7 @@
     }
 
     function suscribirRealtimeSupabase() {
-      sb.channel('bunker-er9-live')
+      sb.channel('bunker-er9-v10-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
           const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
           if (vivos) renderizarFlota(vivos);
@@ -832,7 +832,7 @@
         })
         .subscribe((status) => {
           const badge = document.getElementById('estado-nube');
-          if (badge) badge.innerText = status === 'SUBSCRIBED' ? 'V8 LIVE ●' : 'CONECTANDO';
+          if (badge) badge.innerText = status === 'SUBSCRIBED' ? 'V10 LIVE ●' : 'CONECTANDO';
         });
     }
 
@@ -885,7 +885,7 @@
       const velTxt = Number(m.velocidad || 0);
       const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
       const mensaje =
-        "*Búnker ER9 - Ubicación de " + m.nombre + "*\n" +
+        "*Búnker ER9 V10 - Ubicación de " + m.nombre + "*\n" +
         "Estado: " + estadoTxt + "\n" +
         "Velocidad: " + velTxt + " km/h\n" +
         "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
@@ -1001,7 +1001,7 @@
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        hablarWilson("Búnker ER9 V8 en la nube conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
+        hablarWilson("Búnker ER9 V10 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
       }
     }
 
@@ -1208,7 +1208,7 @@
     function forzarReporteWilson() {
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
-      hablarWilson("Reporte Búnker ER9 V8 Cloud. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
+      hablarWilson("Reporte Búnker ER9 V10. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
 
     async function enviarConsultaTexto() {
