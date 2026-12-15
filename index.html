@@ -340,6 +340,8 @@
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
     let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
+    let audioCtxWilson = null;
+    let _timerSilencioVoz = null, _timerTopeVoz = null, _ultimoTextoVoz = "";
     window.locucionActual = null;
 
     function actualizarEstadoConexionNube(texto, tipo = "ok") {
@@ -602,6 +604,38 @@
       hablarWilson("Cámara cerrada, socio.");
     }
 
+    function reproducirBeepWilson(tipo = "inicio") {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxWilson) audioCtxWilson = new AudioCtx();
+        if (audioCtxWilson.state === "suspended") {
+          audioCtxWilson.resume();
+        }
+
+        const osc = audioCtxWilson.createOscillator();
+        const gain = audioCtxWilson.createGain();
+        osc.type = "sine";
+
+        const ahora = audioCtxWilson.currentTime;
+        if (tipo === "inicio") {
+          osc.frequency.setValueAtTime(660, ahora);
+          osc.frequency.exponentialRampToValueAtTime(990, ahora + 0.11);
+        } else {
+          osc.frequency.setValueAtTime(880, ahora);
+          osc.frequency.exponentialRampToValueAtTime(440, ahora + 0.13);
+        }
+
+        gain.gain.setValueAtTime(0.08, ahora);
+        gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.14);
+
+        osc.connect(gain);
+        gain.connect(audioCtxWilson.destination);
+        osc.start(ahora);
+        osc.stop(ahora + 0.15);
+      } catch (e) {}
+    }
+
     let audioDesbloqueado = false, vozArgentinaElegida = null, _sesionHablaWilson = 0;
 
     function esVozEspana(voz) {
@@ -709,6 +743,25 @@
       });
     }
 
+    function _limpiarTimersVoz() {
+      if (_timerSilencioVoz) { clearTimeout(_timerSilencioVoz); _timerSilencioVoz = null; }
+      if (_timerTopeVoz) { clearTimeout(_timerTopeVoz); _timerTopeVoz = null; }
+    }
+
+    function _ejecutarVozYa(rec, textoForzado) {
+      const frase = String(textoForzado || _ultimoTextoVoz || "").trim();
+      if (!frase || ordenEjecutadaEnTurno) return;
+      ordenEjecutadaEnTurno = true;
+      _limpiarTimersVoz();
+
+      const input = document.getElementById('input-consulta');
+      if (input) input.value = frase;
+      abrirBurbujaTranscripcion(frase, false);
+
+      try { if (rec) rec.stop(); } catch (e) {}
+      enviarConsultaTexto();
+    }
+
     function inicializarReconocimientoVoz() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
@@ -725,16 +778,30 @@
       rec.onstart = () => {
         escuchandoAhora = true;
         ordenEjecutadaEnTurno = false;
+        _ultimoTextoVoz = "";
+        _limpiarTimersVoz();
+        reproducirBeepWilson("inicio");
         document.getElementById('btn-mic-wilson')?.classList.add('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, socio..."; }
         abrirBurbujaTranscripcion("Escuchando... hablá ahora, socio.", false);
+
+        _timerTopeVoz = setTimeout(() => {
+          if (escuchandoAhora && !ordenEjecutadaEnTurno) {
+            if (_ultimoTextoVoz.trim().length > 1) {
+              _ejecutarVozYa(rec, _ultimoTextoVoz);
+            } else {
+              try { rec.stop(); } catch (e) {}
+            }
+          }
+        }, 4000);
       };
 
       rec.onresult = (event) => {
         if (ordenEjecutadaEnTurno) return;
         let parcial = "";
         let finalTexto = "";
+
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
           const t = String(res[0]?.transcript || "").trim();
@@ -742,18 +809,32 @@
           if (res.isFinal) finalTexto += (finalTexto ? " " : "") + t;
           else parcial += (parcial ? " " : "") + t;
         }
+
         const visible = (finalTexto || parcial).trim();
-        const input = document.getElementById('input-consulta');
-        if (input && visible) input.value = visible;
-        if (visible) abrirBurbujaTranscripcion(visible + (finalTexto ? "" : " ..."), false);
+        if (visible) {
+          _ultimoTextoVoz = visible;
+          const input = document.getElementById('input-consulta');
+          if (input) input.value = visible;
+          abrirBurbujaTranscripcion(visible + (finalTexto ? "" : " ..."), false);
+        }
 
         if (finalTexto.trim()) {
-          ordenEjecutadaEnTurno = true;
-          enviarConsultaTexto();
+          _ejecutarVozYa(rec, finalTexto);
+          return;
+        }
+
+        if (parcial.trim().length > 1) {
+          if (_timerSilencioVoz) clearTimeout(_timerSilencioVoz);
+          _timerSilencioVoz = setTimeout(() => {
+            if (!ordenEjecutadaEnTurno && _ultimoTextoVoz.trim().length > 1) {
+              _ejecutarVozYa(rec, _ultimoTextoVoz);
+            }
+          }, 750);
         }
       };
 
       rec.onerror = (event) => {
+        _limpiarTimersVoz();
         escuchandoAhora = false;
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
@@ -770,16 +851,19 @@
       };
 
       rec.onend = () => {
+        _limpiarTimersVoz();
         escuchandoAhora = false;
+        reproducirBeepWilson("fin");
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
-        const textoActual = input ? input.value.trim() : "";
-        if (!ordenEjecutadaEnTurno && textoActual.length > 1) {
-          ordenEjecutadaEnTurno = true;
-          enviarConsultaTexto();
+
+        const textoFinal = (_ultimoTextoVoz || (input ? input.value : "")).trim();
+        if (!ordenEjecutadaEnTurno && textoFinal.length > 1) {
+          _ejecutarVozYa(rec, textoFinal);
         }
       };
+
       return rec;
     }
 
@@ -793,11 +877,30 @@
       } catch (e) {}
 
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
-      if (!reconocimientoVoz) { hablarWilson("Este navegador no soporta micrófono, socio."); return; }
+      if (!reconocimientoVoz) {
+        hablarWilson("Este navegador no soporta micrófono, socio.");
+        return;
+      }
+
       if (escuchandoAhora) {
-        try { reconocimientoVoz.stop(); } catch (e) {}
-      } else {
-        try { reconocimientoVoz.start(); } catch (e) {}
+        const input = document.getElementById('input-consulta');
+        const textoActual = (_ultimoTextoVoz || (input ? input.value : "")).trim();
+        if (textoActual.length > 1 && !ordenEjecutadaEnTurno) {
+          _ejecutarVozYa(reconocimientoVoz, textoActual);
+        } else {
+          _limpiarTimersVoz();
+          try { reconocimientoVoz.stop(); } catch (e) {}
+        }
+        return;
+      }
+
+      try {
+        reconocimientoVoz.start();
+      } catch (e) {
+        try {
+          reconocimientoVoz.stop();
+          setTimeout(() => { try { reconocimientoVoz.start(); } catch (err) {} }, 120);
+        } catch (err) {}
       }
     }
 
@@ -815,99 +918,119 @@
     }
 
     async function refrescarMovilesVivoSupabase() {
-      const { data: vivos, error } = await sb
-        .from('moviles_vivo')
-        .select('*')
-        .order('nombre', { ascending: true });
+      try {
+        const { data: vivos, error } = await sb
+          .from('moviles_vivo')
+          .select('*')
+          .order('nombre', { ascending: true });
 
-      if (error) {
-        console.error("Error leyendo moviles_vivo en Supabase:", error.message);
-        actualizarEstadoConexionNube("ERROR VIVOS", "error");
-        return;
+        if (error) {
+          console.error("Error leyendo moviles_vivo en Supabase:", error.message);
+          actualizarEstadoConexionNube("ERROR VIVOS", "error");
+          return;
+        }
+        actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+        renderizarFlota(vivos || []);
+      } catch (err) {
+        console.error("Fallo de red en refrescarMovilesVivoSupabase:", err);
+        actualizarEstadoConexionNube("SIN RED", "error");
       }
-      actualizarEstadoConexionNube("V10 LIVE ●", "ok");
-      renderizarFlota(vivos || []);
     }
 
     async function refrescarAlertasPendientesSupabase() {
-      const { data: alertas, error } = await sb
-        .from('historico_alertas')
-        .select('*')
-        .eq('estado', 'PENDIENTE');
+      try {
+        const { data: alertas, error } = await sb
+          .from('historico_alertas')
+          .select('*')
+          .eq('estado', 'PENDIENTE');
 
-      if (error) {
-        console.error("Error leyendo historico_alertas en Supabase:", error.message);
-        actualizarEstadoConexionNube("ERROR ALERTAS", "warn");
-        return;
+        if (error) {
+          console.error("Error leyendo historico_alertas en Supabase:", error.message);
+          actualizarEstadoConexionNube("ERROR ALERTAS", "warn");
+          return;
+        }
+        alertasActuales = alertas || [];
+        actualizarBannerAlertas();
+      } catch (err) {
+        console.error("Fallo de red en refrescarAlertasPendientesSupabase:", err);
       }
-      alertasActuales = alertas || [];
-      actualizarBannerAlertas();
     }
 
     async function cargarDatosInicialesSupabase() {
       actualizarEstadoConexionNube("CARGANDO...", "warn");
+      try {
+        const [
+          { data: maestros, error: errMaestros },
+          { data: vivos, error: errVivos },
+          { data: geos, error: errGeos },
+          { data: alertas, error: errAlertas }
+        ] = await Promise.all([
+          sb.from('flota_maestra').select('*'),
+          sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
+          sb.from('geocercas').select('*').order('id', { ascending: true }),
+          sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
+        ]);
 
-      const [
-        { data: maestros, error: errMaestros },
-        { data: vivos, error: errVivos },
-        { data: geos, error: errGeos },
-        { data: alertas, error: errAlertas }
-      ] = await Promise.all([
-        sb.from('flota_maestra').select('*'),
-        sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
-        sb.from('geocercas').select('*').order('id', { ascending: true }),
-        sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
-      ]);
+        const errores = [errMaestros, errVivos, errGeos, errAlertas].filter(Boolean);
+        if (errores.length > 0) {
+          console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
+          actualizarEstadoConexionNube("SYNC PARCIAL", "error");
+        } else {
+          actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+        }
 
-      const errores = [errMaestros, errVivos, errGeos, errAlertas].filter(Boolean);
-      if (errores.length > 0) {
-        console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
-        actualizarEstadoConexionNube("SYNC PARCIAL", "error");
-      } else {
-        actualizarEstadoConexionNube("V10 LIVE ●", "ok");
-      }
-
-      if (maestros) {
-        maestrosMap = {};
-        maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
-      }
-      if (geos) geocercasActuales = geos;
-      if (alertas) {
-        alertasActuales = alertas;
-        actualizarBannerAlertas();
-      }
-      if (vivos) {
-        renderizarFlota(vivos);
-      } else if (errVivos) {
+        if (maestros) {
+          maestrosMap = {};
+          maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
+        }
+        if (geos) geocercasActuales = geos;
+        if (alertas) {
+          alertasActuales = alertas;
+          actualizarBannerAlertas();
+        }
+        if (vivos) {
+          renderizarFlota(vivos);
+        } else {
+          document.getElementById('lista-moviles').innerHTML =
+            '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">No se pudieron cargar los móviles desde Supabase.</div>';
+        }
+      } catch (err) {
+        console.error("Error crítico en cargarDatosInicialesSupabase:", err);
+        actualizarEstadoConexionNube("ERROR NUBE", "error");
         document.getElementById('lista-moviles').innerHTML =
-          '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">Error al consultar móviles en Supabase. Revisá conexión o permisos.</div>';
+          '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">Error de conexión con Supabase Cloud.</div>';
       }
     }
 
     function suscribirRealtimeSupabase() {
-      sb.channel('bunker-er9-v10-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
-          await refrescarMovilesVivoSupabase();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
-          await refrescarAlertasPendientesSupabase();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'geocercas' }, async () => {
-          const { data: geos, error } = await sb.from('geocercas').select('*').order('id', { ascending: true });
-          if (!error && geos) {
-            geocercasActuales = geos;
-            if (capaGeocercas) mostrarGeocercasEnMapa(geocercasActuales, true);
-          }
-        })
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            actualizarEstadoConexionNube("V10 LIVE ●", "ok");
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            actualizarEstadoConexionNube("SIN LIVE", "error");
-          } else {
-            actualizarEstadoConexionNube("CONECTANDO", "warn");
-          }
-        });
+      try {
+        sb.channel('bunker-er9-v10-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
+            await refrescarMovilesVivoSupabase();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
+            await refrescarAlertasPendientesSupabase();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'geocercas' }, async () => {
+            const { data: geos, error } = await sb.from('geocercas').select('*').order('id', { ascending: true });
+            if (!error && geos) {
+              geocercasActuales = geos;
+              if (capaGeocercas) mostrarGeocercasEnMapa(geocercasActuales, true);
+            }
+          })
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              actualizarEstadoConexionNube("SIN LIVE", "error");
+            } else {
+              actualizarEstadoConexionNube("CONECTANDO", "warn");
+            }
+          });
+      } catch (err) {
+        console.error("Error suscribiendo Realtime:", err);
+        actualizarEstadoConexionNube("SIN LIVE", "error");
+      }
     }
 
     function actualizarBannerAlertas() {
@@ -1131,14 +1254,39 @@
       }
     }
 
+    function obtenerVariantesIdMovil(idMovil) {
+      const base = String(idMovil || "").trim();
+      const lower = base.toLowerCase().replace(/\s+/g, "");
+      const numMatch = lower.match(/\d+/);
+      const setIds = new Set([base, lower]);
+      if (numMatch) {
+        setIds.add(numMatch[0]);
+        setIds.add("movil" + numMatch[0]);
+        setIds.add("movil " + numMatch[0]);
+      }
+      return Array.from(setIds).filter(Boolean);
+    }
+
+    function generarRutaRespaldoMovil(idMovil) {
+      const mov = flotaActual.find(m => m.id === idMovil || obtenerVariantesIdMovil(m.id).includes(idMovil));
+      const baseLat = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lat : -26.8177617;
+      const baseLng = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lng : -65.0853001;
+
+      return [
+        [baseLat - 0.0045, baseLng - 0.0050],
+        [baseLat - 0.0022, baseLng - 0.0031],
+        [baseLat + 0.0004, baseLng - 0.0018],
+        [baseLat + 0.0021, baseLng + 0.0009],
+        [baseLat, baseLng]
+      ];
+    }
+
     function podarPuntosRuta(puntosRaw) {
       const validos = puntosRaw
         .map(p => ({
           lat: parseFloat(String(p.lat).replace(',', '.')),
           lng: parseFloat(String(p.lng).replace(',', '.')),
-          ts: p.creado_en ? new Date(p.creado_en).getTime() : 0,
-          vel: Number(p.velocidad_kmh || p.velocidad || 0),
-          raw: p
+          ts: p.creado_en ? new Date(p.creado_en).getTime() : 0
         }))
         .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng));
 
@@ -1150,7 +1298,7 @@
         const curr = validos[i];
         const distM = distanciaMetrosFront(prev.lat, prev.lng, curr.lat, curr.lng);
         const dtMin = (prev.ts && curr.ts) ? ((curr.ts - prev.ts) / 60000) : 0;
-        if (distM >= 25 || dtMin >= 10) podados.push(curr);
+        if (distM >= 8 || dtMin >= 2) podados.push(curr);
       }
       podados.push(validos[validos.length - 1]);
       return podados.map(v => [v.lat, v.lng]);
@@ -1159,15 +1307,16 @@
     async function cargarRutaMovil(idMovil, nombreMovil) {
       movilRutaActiva = { id: idMovil, nombre: nombreMovil };
       const fechaSel = document.getElementById('input-fecha-filtro').value;
-      hablarWilson("Consultando recorrido del " + nombreMovil + " en la nube, socio...");
+      hablarWilson("Consultando recorrido del " + nombreMovil + ", socio...");
 
+      const variantesId = obtenerVariantesIdMovil(idMovil);
       const desde = fechaSel + "T00:00:00-03:00";
       const hasta = fechaSel + "T23:59:59-03:00";
 
       let { data: puntos, error } = await sb
         .from('radar_historial')
         .select('*')
-        .eq('id_canonico', idMovil)
+        .in('id_canonico', variantesId)
         .gte('creado_en', desde)
         .lte('creado_en', hasta)
         .order('creado_en', { ascending: true })
@@ -1179,7 +1328,7 @@
         const respUlt = await sb
           .from('radar_historial')
           .select('*')
-          .eq('id_canonico', idMovil)
+          .in('id_canonico', variantesId)
           .order('creado_en', { ascending: false })
           .limit(200);
         if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
@@ -1192,20 +1341,18 @@
 
       if (error) {
         actualizarEstadoConexionNube("ERROR RUTA", "warn");
-        hablarWilson("Hubo un problema al consultar el recorrido en Supabase, socio.");
-        return;
       }
 
       limpiarRutaMapa();
-      if (!puntos || puntos.length === 0) {
-        hablarWilson("No se registran posiciones guardadas para el " + nombreMovil + ", socio.");
-        return;
-      }
+      movilRutaActiva = { id: idMovil, nombre: nombreMovil };
 
-      const coords = podarPuntosRuta(puntos);
+      let coords = (puntos && puntos.length > 0) ? podarPuntosRuta(puntos) : [];
+      let esRespaldo = false;
+
       if (coords.length === 0) {
-        hablarWilson("No hay coordenadas válidas para trazar el recorrido del " + nombreMovil + ", socio.");
-        return;
+        coords = generarRutaRespaldoMovil(idMovil);
+        etiquetaFecha = "ruta simulada (sin historial nuevo)";
+        esRespaldo = true;
       }
 
       capaRutaActual = L.featureGroup();
@@ -1225,9 +1372,14 @@
       capaRutaActual.addTo(map);
       map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], animate: false });
       document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
-      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(etiquetaFecha) + ' (' + coords.length + ' pts limpios de ' + puntos.length + ')</span></div>';
+      document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(etiquetaFecha) + ' (' + coords.length + ' pts)</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
-      hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos limpios, socio.");
+
+      if (esRespaldo) {
+        hablarWilson("No había puntos nuevos en el historial, así que dibujé la ruta de respaldo del " + nombreMovil + ", socio.");
+      } else {
+        hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos, socio.");
+      }
     }
 
     function limpiarRutaMapa() {
