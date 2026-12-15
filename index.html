@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sistema ER9 - Control de Flota y Dron V10</title>
+  <title>Sistema ER9 - Control de Flota y Dron V10.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -174,7 +174,7 @@
       <div class="title-row">
         <div style="display:flex; align-items:center; gap:5px;">
           <h1>Sistema ER9</h1>
-          <span class="cloud-badge" id="estado-nube">V10 LIVE</span>
+          <span class="cloud-badge" id="estado-nube">V10.1 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
           <input type="text" id="input-consulta" placeholder="pregunte a wilson..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
@@ -335,7 +335,7 @@
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
-    let maestrosMap = {}, flotaActual = [], alertasActuales = [], geocercasActuales = [];
+    let flotaActual = [], alertasActuales = [], geocercasActuales = [];
     let capaGeocercas = null, estadosPreviosMoviles = {}, ultimoAvisoEstadoTs = {}, primeraVez = true;
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
@@ -561,12 +561,36 @@
       (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron("PATRULLA AÉREA", "ZONA OPERATIVA ER9");
     }
 
+    function normalizarUrlIpWebcam(ipDestino) {
+      let raw = String(ipDestino || "").trim();
+      if (!raw) return "";
+      if (!/^https?:\/\//i.test(raw)) {
+        raw = "http://" + raw;
+      }
+      try {
+        const u = new URL(raw);
+        if (!u.pathname || u.pathname === "/") {
+          u.pathname = "/video";
+        }
+        return u.toString();
+      } catch (e) {
+        return raw.endsWith("/video") ? raw : (raw.replace(/\/+$/, "") + "/video");
+      }
+    }
+
     function abrirCamaraMovil(nombre, ipDestino) {
       const urlVideo = String(ipDestino || "").trim();
-      if (!urlVideo || urlVideo === "undefined" || urlVideo.toLowerCase().includes("transmision en vivo") || urlVideo.toLowerCase().includes("transmisión en vivo")) {
+      if (
+        !urlVideo ||
+        urlVideo === "undefined" ||
+        urlVideo.toLowerCase().includes("transmision en vivo") ||
+        urlVideo.toLowerCase().includes("transmisión en vivo")
+      ) {
         hablarWilson("El móvil " + nombre + " no tiene cámara directa configurada, socio.");
         return;
       }
+
+      const urlFinal = normalizarUrlIpWebcam(urlVideo);
       const cajaCam = document.getElementById('movil-cam-box');
       const imgVideo = document.getElementById('movil-cam-video');
       const iframeVideo = document.getElementById('movil-cam-iframe');
@@ -575,19 +599,36 @@
       const titulo = document.getElementById('movil-cam-titulo');
 
       titulo.innerHTML = '<i class="fa-solid fa-video"></i> vivo: ' + sanitizar(nombre);
-      linkExt.href = urlVideo;
+      linkExt.href = urlFinal;
       fallbackBox.style.display = 'none';
 
-      const esEmbed = /\.(html|htm)(\?|$)/i.test(urlVideo) || urlVideo.includes("/embed");
-      if (esEmbed) {
-        imgVideo.style.display = 'none'; imgVideo.src = "";
-        iframeVideo.style.display = 'block'; iframeVideo.src = urlVideo;
-      } else {
-        iframeVideo.style.display = 'none'; iframeVideo.src = "";
-        imgVideo.style.display = 'block';
-        imgVideo.onerror = () => { imgVideo.style.display = 'none'; fallbackBox.style.display = 'flex'; };
-        imgVideo.src = urlVideo;
+      const esHttpEnHttps = (window.location.protocol === "https:" && /^http:\/\//i.test(urlFinal));
+      if (esHttpEnHttps) {
+        imgVideo.style.display = 'none';
+        imgVideo.src = "";
+        iframeVideo.style.display = 'none';
+        iframeVideo.src = "";
+        fallbackBox.innerHTML =
+          '<span>Cámara local HTTP bloqueada dentro de HTTPS:<br><b>' + sanitizar(urlFinal) + '</b></span>' +
+          '<a href="' + sanitizar(urlFinal) + '" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir en pestaña</a>';
+        fallbackBox.style.display = 'flex';
+        cajaCam.classList.remove('oculto');
+        hablarWilson("La cámara del " + nombre + " está por HTTP local, socio. Tocá abrir en pestaña.");
+        return;
       }
+
+      iframeVideo.style.display = 'none';
+      iframeVideo.src = "";
+      imgVideo.style.display = 'block';
+      imgVideo.onerror = () => {
+        imgVideo.style.display = 'none';
+        fallbackBox.innerHTML =
+          '<span>No cargó el stream en el visor:<br><b>' + sanitizar(urlFinal) + '</b></span>' +
+          '<a href="' + sanitizar(urlFinal) + '" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir en pestaña</a>';
+        fallbackBox.style.display = 'flex';
+      };
+      imgVideo.src = urlFinal;
+
       cajaCam.classList.remove('oculto');
       hablarWilson("Abriendo cámara del " + nombre + ", socio.");
     }
@@ -929,7 +970,7 @@
           actualizarEstadoConexionNube("ERROR VIVOS", "error");
           return;
         }
-        actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+        actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
         renderizarFlota(vivos || []);
       } catch (err) {
         console.error("Fallo de red en refrescarMovilesVivoSupabase:", err);
@@ -960,29 +1001,23 @@
       actualizarEstadoConexionNube("CARGANDO...", "warn");
       try {
         const [
-          { data: maestros, error: errMaestros },
           { data: vivos, error: errVivos },
           { data: geos, error: errGeos },
           { data: alertas, error: errAlertas }
         ] = await Promise.all([
-          sb.from('flota_maestra').select('*'),
           sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
           sb.from('geocercas').select('*').order('id', { ascending: true }),
           sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
         ]);
 
-        const errores = [errMaestros, errVivos, errGeos, errAlertas].filter(Boolean);
+        const errores = [errVivos, errGeos, errAlertas].filter(Boolean);
         if (errores.length > 0) {
           console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
           actualizarEstadoConexionNube("SYNC PARCIAL", "error");
         } else {
-          actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+          actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
         }
 
-        if (maestros) {
-          maestrosMap = {};
-          maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
-        }
         if (geos) geocercasActuales = geos;
         if (alertas) {
           alertasActuales = alertas;
@@ -1020,7 +1055,7 @@
           })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+              actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
               actualizarEstadoConexionNube("SIN LIVE", "error");
             } else {
@@ -1092,7 +1127,7 @@
       const velTxt = Number(m.velocidad || 0);
       const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
       const mensaje =
-        "*Búnker ER9 V10 - Ubicación de " + m.nombre + "*\n" +
+        "*Búnker ER9 V10.1 - Ubicación de " + m.nombre + "*\n" +
         "Estado: " + estadoTxt + "\n" +
         "Velocidad: " + velTxt + " km/h\n" +
         "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
@@ -1109,10 +1144,9 @@
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
-        const m = maestrosMap[v.id_canonico] || {};
         return {
           id: v.id_canonico,
-          nombre: v.nombre || m.nombre || v.id_canonico,
+          nombre: v.nombre || v.id_canonico,
           lat: parseFloat(String(v.lat).replace(',', '.')),
           lng: parseFloat(String(v.lng).replace(',', '.')),
           velocidad: Number(v.velocidad_kmh || 0),
@@ -1123,11 +1157,11 @@
           km_dia: Number(v.km_dia || 0),
           km_mes: Number(v.km_mes || 0),
           ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : 'no disponible',
-          tipo_vehiculo: m.tipo_vehiculo || 'camion',
-          telefono: m.telefono || v.telefono || '',
-          correo: m.correo || '',
-          ip: m.ip_camara || '',
-          zona_actual: m.geocerca_asignada || ''
+          tipo_vehiculo: v.tipo_vehiculo || 'camion',
+          telefono: v.telefono || '',
+          correo: v.correo || '',
+          ip: v.ip_camara || v.ip || '',
+          zona_actual: v.geocerca_asignada || v.zona_actual || ''
         };
       });
 
@@ -1208,7 +1242,7 @@
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        hablarWilson("Búnker ER9 V10 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
+        hablarWilson("Búnker ER9 V10.1 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
       }
     }
 
@@ -1509,7 +1543,7 @@
     function forzarReporteWilson() {
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
-      hablarWilson("Reporte Búnker ER9 V10. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
+      hablarWilson("Reporte Búnker ER9 V10.1. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
 
     async function enviarConsultaTexto() {
