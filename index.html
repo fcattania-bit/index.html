@@ -342,6 +342,25 @@
     let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
     window.locucionActual = null;
 
+    function actualizarEstadoConexionNube(texto, tipo = "ok") {
+      const badge = document.getElementById('estado-nube');
+      if (!badge) return;
+      badge.innerText = texto;
+      if (tipo === "error") {
+        badge.style.background = "rgba(239, 68, 68, 0.2)";
+        badge.style.borderColor = "#EF4444";
+        badge.style.color = "#FCA5A5";
+      } else if (tipo === "warn") {
+        badge.style.background = "rgba(245, 158, 11, 0.2)";
+        badge.style.borderColor = "#F59E0B";
+        badge.style.color = "#FCD34D";
+      } else {
+        badge.style.background = "rgba(16, 185, 129, 0.2)";
+        badge.style.borderColor = "#10B981";
+        badge.style.color = "#10B981";
+      }
+    }
+
     function setMarcoAlertaDashboard(activa) {
       document.body.classList.toggle('alerta-marco-activa', Boolean(activa));
     }
@@ -795,37 +814,99 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    async function refrescarMovilesVivoSupabase() {
+      const { data: vivos, error } = await sb
+        .from('moviles_vivo')
+        .select('*')
+        .order('nombre', { ascending: true });
+
+      if (error) {
+        console.error("Error leyendo moviles_vivo en Supabase:", error.message);
+        actualizarEstadoConexionNube("ERROR VIVOS", "error");
+        return;
+      }
+      actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+      renderizarFlota(vivos || []);
+    }
+
+    async function refrescarAlertasPendientesSupabase() {
+      const { data: alertas, error } = await sb
+        .from('historico_alertas')
+        .select('*')
+        .eq('estado', 'PENDIENTE');
+
+      if (error) {
+        console.error("Error leyendo historico_alertas en Supabase:", error.message);
+        actualizarEstadoConexionNube("ERROR ALERTAS", "warn");
+        return;
+      }
+      alertasActuales = alertas || [];
+      actualizarBannerAlertas();
+    }
+
     async function cargarDatosInicialesSupabase() {
-      const [{ data: maestros }, { data: vivos }, { data: geos }, { data: alertas }] = await Promise.all([
+      actualizarEstadoConexionNube("CARGANDO...", "warn");
+
+      const [
+        { data: maestros, error: errMaestros },
+        { data: vivos, error: errVivos },
+        { data: geos, error: errGeos },
+        { data: alertas, error: errAlertas }
+      ] = await Promise.all([
         sb.from('flota_maestra').select('*'),
         sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
         sb.from('geocercas').select('*').order('id', { ascending: true }),
         sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
       ]);
 
-      if (maestros) maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
+      const errores = [errMaestros, errVivos, errGeos, errAlertas].filter(Boolean);
+      if (errores.length > 0) {
+        console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
+        actualizarEstadoConexionNube("SYNC PARCIAL", "error");
+      } else {
+        actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+      }
+
+      if (maestros) {
+        maestrosMap = {};
+        maestros.forEach(m => { maestrosMap[m.id_canonico] = m; });
+      }
       if (geos) geocercasActuales = geos;
       if (alertas) {
         alertasActuales = alertas;
         actualizarBannerAlertas();
       }
-      if (vivos) renderizarFlota(vivos);
+      if (vivos) {
+        renderizarFlota(vivos);
+      } else if (errVivos) {
+        document.getElementById('lista-moviles').innerHTML =
+          '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">Error al consultar móviles en Supabase. Revisá conexión o permisos.</div>';
+      }
     }
 
     function suscribirRealtimeSupabase() {
       sb.channel('bunker-er9-v10-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
-          const { data: vivos } = await sb.from('moviles_vivo').select('*').order('nombre', { ascending: true });
-          if (vivos) renderizarFlota(vivos);
+          await refrescarMovilesVivoSupabase();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
-          const { data: alertas } = await sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE');
-          alertasActuales = alertas || [];
-          actualizarBannerAlertas();
+          await refrescarAlertasPendientesSupabase();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'geocercas' }, async () => {
+          const { data: geos, error } = await sb.from('geocercas').select('*').order('id', { ascending: true });
+          if (!error && geos) {
+            geocercasActuales = geos;
+            if (capaGeocercas) mostrarGeocercasEnMapa(geocercasActuales, true);
+          }
         })
         .subscribe((status) => {
-          const badge = document.getElementById('estado-nube');
-          if (badge) badge.innerText = status === 'SUBSCRIBED' ? 'V10 LIVE ●' : 'CONECTANDO';
+          if (status === 'SUBSCRIBED') {
+            actualizarEstadoConexionNube("V10 LIVE ●", "ok");
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            actualizarEstadoConexionNube("SIN LIVE", "error");
+          } else {
+            actualizarEstadoConexionNube("CONECTANDO", "warn");
+          }
         });
     }
 
@@ -846,7 +927,17 @@
 
     async function silenciarAlertaActual() {
       if (!idAlertaActiva) return;
-      await sb.from('historico_alertas').update({ estado: 'LEIDA', leida_en: new Date().toISOString() }).eq('id', idAlertaActiva);
+      const { error } = await sb
+        .from('historico_alertas')
+        .update({ estado: 'LEIDA', leida_en: new Date().toISOString() })
+        .eq('id', idAlertaActiva);
+
+      if (error) {
+        actualizarEstadoConexionNube("ERROR ALERTA", "error");
+        hablarWilson("No pude silenciar la alerta en Supabase, socio.");
+        return;
+      }
+
       alertasActuales = alertasActuales.filter(x => x.id !== idAlertaActiva);
       actualizarBannerAlertas();
       hablarWilson("Alerta silenciada en Supabase, socio.");
@@ -1094,11 +1185,19 @@
         if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
           puntos = respUlt.data.reverse();
           etiquetaFecha = "últimos registros";
+        } else if (respUlt.error) {
+          error = respUlt.error;
         }
       }
 
+      if (error) {
+        actualizarEstadoConexionNube("ERROR RUTA", "warn");
+        hablarWilson("Hubo un problema al consultar el recorrido en Supabase, socio.");
+        return;
+      }
+
       limpiarRutaMapa();
-      if (error || !puntos || puntos.length === 0) {
+      if (!puntos || puntos.length === 0) {
         hablarWilson("No se registran posiciones guardadas para el " + nombreMovil + ", socio.");
         return;
       }
@@ -1176,26 +1275,83 @@
         .replace(/[^\w\s]/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+
       const numMap = {
-        "uno": "1", "una": "1", "dos": "2", "tres": "3", "cuatro": "4",
-        "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10", "mil": "1000"
+        "cero": "0", "uno": "1", "una": "1", "dos": "2", "tres": "3",
+        "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8",
+        "nueve": "9", "diez": "10", "once": "11", "doce": "12",
+        "veinte": "20", "treinta": "30", "cuarenta": "40", "cincuenta": "50",
+        "cien": "100", "ciento": "100", "doscientos": "200", "trescientos": "300",
+        "cuatrocientos": "400", "quinientos": "500", "mil": "1000"
       };
-      for (let w in numMap) limpio = limpio.replace(new RegExp(`\\b${w}\\b`, "g"), numMap[w]);
-      return limpio;
+
+      for (const [palabra, digito] of Object.entries(numMap)) {
+        limpio = limpio.replace(new RegExp(`\\b${palabra}\\b`, "g"), digito);
+      }
+      return limpio.trim();
+    }
+
+    function extraerParametrosEdicionGeocerca(tLow) {
+      const matchGeo =
+        tLow.match(/\b(?:geocerca|zona|predio)\s*(?:numero|nro|n)?\s*(\d+)\b/) ||
+        tLow.match(/\beditar\s+(?:la\s+|el\s+)?(\d+)\b/);
+
+      const idxGeo = matchGeo ? parseInt(matchGeo[1], 10) - 1 : -1;
+      const resto = matchGeo ? tLow.replace(matchGeo[0], " ") : tLow;
+
+      const matchRadio =
+        resto.match(/\b(\d+)\s*(?:m|mts|metros)\b/) ||
+        resto.match(/\ba\s+(\d+)\b/) ||
+        resto.match(/\ben\s+(\d+)\b/);
+
+      const radio = matchRadio ? parseInt(matchRadio[1], 10) : NaN;
+      return { idxGeo, radio };
     }
 
     function buscarMovilEnFlota(frase) {
       const limpio = normalizarTextoComando(frase);
-      const matchNum = limpio.match(/\d+/);
-      if (matchNum) {
-        const enc = flotaActual.find(m => (String(m.nombre).match(/\d+/)?.[0] === matchNum[0]) || (String(m.id).match(/\d+/)?.[0] === matchNum[0]));
-        if (enc) return enc;
+
+      const matchExplicito = limpio.match(/\b(?:movil|unidad|camion|vehiculo|flete)\s*(\d+)\b/);
+      if (matchExplicito) {
+        const numBuscado = matchExplicito[1];
+        const porNombre = flotaActual.find(m =>
+          normalizarTextoComando(m.nombre).match(new RegExp(`\\b(?:movil|unidad|camion|vehiculo)?\\s*${numBuscado}\\b`))
+        );
+        if (porNombre) return porNombre;
+
+        const porId = flotaActual.find(m =>
+          normalizarTextoComando(m.id) === `movil${numBuscado}` ||
+          normalizarTextoComando(m.id) === numBuscado
+        );
+        if (porId) return porId;
       }
-      if (limpio.includes("azul")) return flotaActual.find(m => m.id === "24848479" || String(m.nombre).toLowerCase().includes("azul"));
-      if (limpio.includes("blanco")) return flotaActual.find(m => m.id === "47961388" || String(m.nombre).toLowerCase().includes("blanco"));
-      if (limpio.includes("auditor") || limpio.includes("jose") || limpio.includes("paez")) return flotaActual.find(m => m.id === "31222059" || String(m.nombre).toLowerCase().includes("auditor"));
-      if (limpio.includes("admin") || limpio.includes("syta")) return flotaActual.find(m => m.id === "77903373" || String(m.nombre).toLowerCase().includes("syta"));
-      return flotaActual.find(m => limpio.includes(m.nombre.toLowerCase())) || null;
+
+      if (limpio.includes("azul")) {
+        return flotaActual.find(m => m.id === "24848479" || normalizarTextoComando(m.nombre).includes("azul")) || null;
+      }
+      if (limpio.includes("blanco")) {
+        return flotaActual.find(m => m.id === "47961388" || normalizarTextoComando(m.nombre).includes("blanco")) || null;
+      }
+      if (limpio.includes("auditor") || limpio.includes("jose") || limpio.includes("paez")) {
+        return flotaActual.find(m => m.id === "31222059" || normalizarTextoComando(m.nombre).includes("auditor")) || null;
+      }
+      if (limpio.includes("admin") || limpio.includes("syta")) {
+        return flotaActual.find(m => m.id === "77903373" || normalizarTextoComando(m.nombre).includes("syta")) || null;
+      }
+
+      const porNombreDirecto = flotaActual.find(m => limpio.includes(normalizarTextoComando(m.nombre)));
+      if (porNombreDirecto) return porNombreDirecto;
+
+      const matchNumeroSuelto = limpio.match(/\b(\d+)\b/);
+      if (matchNumeroSuelto) {
+        const num = matchNumeroSuelto[1];
+        return flotaActual.find(m =>
+          normalizarTextoComando(m.nombre).endsWith(` ${num}`) ||
+          normalizarTextoComando(m.id) === `movil${num}`
+        ) || null;
+      }
+
+      return null;
     }
 
     function forzarReporteWilson() {
@@ -1234,19 +1390,29 @@
           return;
         }
         if (tieneAlgunComando(tLow, COMANDOS_ALIAS.editarGeocerca)) {
-          const matchGeo = tLow.match(/geocerca\s*(\d+)/) || tLow.match(/\b(\d+)\b/);
-          const idxGeo = matchGeo ? parseInt(matchGeo[1], 10) - 1 : -1;
-          const sinGeo = matchGeo ? tLow.replace(matchGeo[0], " ") : tLow;
-          const matchRad = sinGeo.match(/(\d+)\s*(?:m|mts|metros)?\b/);
-          const nuevoRadio = matchRad ? parseInt(matchRad[1], 10) : NaN;
+          const { idxGeo, radio: nuevoRadio } = extraerParametrosEdicionGeocerca(tLow);
 
           if (idxGeo >= 0 && geocercasActuales[idxGeo] && !isNaN(nuevoRadio) && nuevoRadio > 0) {
             const z = geocercasActuales[idxGeo];
+            const radioAnterior = Number(z.radio_metros || z.radio || 0);
             z.radio_metros = nuevoRadio;
             z.radio = nuevoRadio;
             mostrarGeocercasEnMapa(geocercasActuales, true);
-            hablarWilson("Listo, " + z.nombre + " actualizada a " + nuevoRadio + " metros, socio.");
-            sb.from("geocercas").update({ radio_metros: nuevoRadio }).eq("id", z.id).then(() => {});
+
+            const { error: errUpdateGeo } = await sb
+              .from("geocercas")
+              .update({ radio_metros: nuevoRadio })
+              .eq("id", z.id);
+
+            if (errUpdateGeo) {
+              z.radio_metros = radioAnterior;
+              z.radio = radioAnterior;
+              mostrarGeocercasEnMapa(geocercasActuales, true);
+              actualizarEstadoConexionNube("ERROR GEO", "error");
+              hablarWilson("No pude guardar el cambio de " + z.nombre + " en Supabase, socio.");
+            } else {
+              hablarWilson("Listo, " + z.nombre + " actualizada a " + nuevoRadio + " metros en la nube, socio.");
+            }
             return;
           }
           hablarWilson("Decime el número de geocerca y los metros, por ejemplo: editar geocerca 1 a 500 metros, socio.");
