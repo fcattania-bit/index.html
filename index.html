@@ -1763,37 +1763,36 @@
       const numMatch = lower.match(/\d+/);
       const setIds = new Set([base, lower]);
       if (numMatch) {
-        setIds.add(numMatch[0]);
-        setIds.add("movil" + numMatch[0]);
-        setIds.add("movil " + numMatch[0]);
+        const n = numMatch[0];
+        setIds.add(n);
+        setIds.add("movil" + n);
+        setIds.add("movil " + n);
+        setIds.add("Movil " + n);
+        setIds.add("Móvil " + n);
       }
       return Array.from(setIds).filter(Boolean);
     }
 
-    function generarRutaRespaldoMovil(idMovil) {
-      const mov = flotaActual.find(m => m.id === idMovil || obtenerVariantesIdMovil(m.id).includes(idMovil));
-      const baseLat = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lat : -26.8177617;
-      const baseLng = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lng : -65.0853001;
-
-      return [
-        [baseLat - 0.0045, baseLng - 0.0050],
-        [baseLat - 0.0022, baseLng - 0.0031],
-        [baseLat + 0.0004, baseLng - 0.0018],
-        [baseLat + 0.0021, baseLng + 0.0009],
-        [baseLat, baseLng]
-      ];
+    function ordenarPuntosCronologicamente(puntosRaw) {
+      return (puntosRaw || [])
+        .map((p, idxOriginal) => ({
+          lat: parseFloat(String(p.latitud ?? p.lat ?? "").replace(',', '.')),
+          lng: parseFloat(String(p.longitud ?? p.lng ?? "").replace(',', '.')),
+          ts: parsearTimestampSeguro(p.fecha_hora || p.creado_en || p.ultimo_registro || ""),
+          rowId: Number(p.id ?? idxOriginal),
+          idxOriginal
+        }))
+        .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng))
+        .sort((a, b) => {
+          if (a.ts > 0 && b.ts > 0 && a.ts !== b.ts) return a.ts - b.ts;
+          if (!Number.isNaN(a.rowId) && !Number.isNaN(b.rowId) && a.rowId !== b.rowId) return a.rowId - b.rowId;
+          return a.idxOriginal - b.idxOriginal;
+        });
     }
 
     function podarPuntosRuta(puntosRaw) {
-      const validos = puntosRaw
-        .map(p => ({
-          lat: parseFloat(String(p.latitud ?? p.lat).replace(',', '.')),
-          lng: parseFloat(String(p.longitud ?? p.lng).replace(',', '.')),
-          ts: (p.fecha_hora || p.creado_en) ? parsearTimestampSeguro(p.fecha_hora || p.creado_en) : 0
-        }))
-        .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng));
-
-      if (validos.length <= 2) return validos.map(v => [v.lat, v.lng]);
+      const validos = ordenarPuntosCronologicamente(puntosRaw);
+      if (validos.length <= 20) return validos.map(v => [v.lat, v.lng]);
 
       const podados = [validos[0]];
       for (let i = 1; i < validos.length - 1; i++) {
@@ -1801,7 +1800,7 @@
         const curr = validos[i];
         const distM = distanciaMetrosFront(prev.lat, prev.lng, curr.lat, curr.lng);
         const dtMin = (prev.ts && curr.ts) ? ((curr.ts - prev.ts) / 60000) : 0;
-        if (distM >= 8 || dtMin >= 2) podados.push(curr);
+        if (distM >= 4 || dtMin >= 1) podados.push(curr);
       }
       podados.push(validos[validos.length - 1]);
       return podados.map(v => [v.lat, v.lng]);
@@ -1836,7 +1835,7 @@
           .limit(200);
 
         if (!respUltSheets.error && respUltSheets.data && respUltSheets.data.length > 0) {
-          puntos = respUltSheets.data.reverse();
+          puntos = respUltSheets.data;
           etiquetaFecha = "últimos registros";
         } else {
           const respUltHist = await sb
@@ -1846,7 +1845,7 @@
             .order('id', { ascending: false })
             .limit(200);
           if (!respUltHist.error && respUltHist.data && respUltHist.data.length > 0) {
-            puntos = respUltHist.data.reverse();
+            puntos = respUltHist.data;
             etiquetaFecha = "historial previo";
           } else if (respUltHist.error) {
             error = respUltHist.error;
@@ -1861,13 +1860,14 @@
       limpiarRutaMapa();
       movilRutaActiva = { id: idMovil, nombre: nombreMovil };
 
-      let coords = (puntos && puntos.length > 0) ? podarPuntosRuta(puntos) : [];
-      let esRespaldo = false;
+      const coords = (puntos && puntos.length > 0) ? podarPuntosRuta(puntos) : [];
 
       if (coords.length === 0) {
-        coords = generarRutaRespaldoMovil(idMovil);
-        etiquetaFecha = "ruta simulada (sin historial nuevo)";
-        esRespaldo = true;
+        document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
+        document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#EF4444"></div><span>Sin puntos registrados (' + sanitizar(etiquetaFecha) + ')</span></div>';
+        document.getElementById('ruta-info-panel').style.display = 'flex';
+        hablarWilson("No encontré puntos válidos de recorrido para el " + nombreMovil + ", socio.");
+        return;
       }
 
       capaRutaActual = L.featureGroup();
@@ -1885,16 +1885,16 @@
       });
 
       capaRutaActual.addTo(map);
-      map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], animate: false });
+      if (coords.length > 1) {
+        map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], maxZoom: 17, animate: false });
+      } else {
+        map.setView(coords[0], 17, { animate: false });
+      }
       document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
       document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(etiquetaFecha) + ' (' + coords.length + ' pts)</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
 
-      if (esRespaldo) {
-        hablarWilson("No había puntos nuevos en el historial, así que dibujé la ruta de respaldo del " + nombreMovil + ", socio.");
-      } else {
-        hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos, socio.");
-      }
+      hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos, socio.");
     }
 
     function limpiarRutaMapa() {
