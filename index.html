@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sistema ER9 - Control de Flota y Dron V10.1</title>
+  <title>Sistema ER9 - Control de Flota y Dron V10.2</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -33,7 +33,7 @@
     }
 
     #sidebar { width: 350px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
-    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; }
+    .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; max-height: 62vh; overflow-y: auto; }
     .header-panel.wilson-hablando-panel, body.wilson-hablando-activo .header-panel { border-bottom-color: #22D3EE; box-shadow: inset 0 -2px 18px rgba(37, 99, 235, 0.45), 0 4px 22px rgba(34, 211, 238, 0.32); }
 
     .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -104,6 +104,23 @@
     .stat-item { background-color: var(--bg-card); padding: 4px 2px; border-radius: 6px; border: 1px solid var(--border-color); }
     .stat-val { font-size: 0.9rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
     .stat-lbl { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; }
+
+    .btn-admin-flota { background: rgba(139, 92, 246, 0.16); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-admin-flota.desbloqueado { background: rgba(16, 185, 129, 0.22); border-color: var(--accent-green); color: #A7F3D0; }
+
+    #panel-editar-moviles-flota { display: none; flex-direction: column; gap: 6px; background: rgba(17, 24, 39, 0.96); border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 8px; }
+    #panel-editar-moviles-flota.visible { display: flex; }
+    .admin-flota-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 800; color: var(--accent-cyan); }
+    .admin-flota-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .admin-flota-full { grid-column: 1 / -1; }
+    .admin-flota-field { display: flex; flex-direction: column; gap: 2px; }
+    .admin-flota-field label { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .admin-flota-field input, .admin-flota-field select { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 5px; padding: 4px 6px; font-size: 0.68rem; outline: none; width: 100%; }
+    .admin-flota-field input:focus, .admin-flota-field select:focus { border-color: var(--accent-cyan); }
+    .admin-flota-acciones { display: flex; gap: 5px; margin-top: 2px; }
+    .btn-guardar-flota { flex: 1; background: var(--accent-green); color: #052e16; border: none; border-radius: 6px; padding: 6px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-nuevo-flota { background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); border-radius: 6px; padding: 6px 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer; }
+
     #lista-moviles { flex: 1 1 auto; overflow-y: auto !important; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
     .card-movil { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
     .card-movil.selected { border-color: var(--accent-cyan); background-color: #1E293B; }
@@ -174,7 +191,7 @@
       <div class="title-row">
         <div style="display:flex; align-items:center; gap:5px;">
           <h1>Sistema ER9</h1>
-          <span class="cloud-badge" id="estado-nube">V10.1 LIVE</span>
+          <span class="cloud-badge" id="estado-nube">V10.2 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
           <input type="text" id="input-consulta" placeholder="pregunte a wilson..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
@@ -245,6 +262,90 @@
         <div class="stat-item"><div class="stat-val" id="total-movimiento" style="color: var(--accent-green)">0</div><div class="stat-lbl">marcha</div></div>
         <div class="stat-item"><div class="stat-val" id="total-detenidos" style="color: var(--text-muted)">0</div><div class="stat-lbl">detenidos</div></div>
       </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <button class="btn-admin-flota" id="btn-admin-flota" onclick="togglePanelAdminFlota()" title="Edición restringida a administrador">
+          <i class="fa-solid fa-lock" id="icono-candado-flota"></i>
+          <span id="texto-candado-flota">editar ficha</span>
+        </button>
+        <span style="font-size:0.6rem; color:var(--text-muted);" id="estado-rol-flota">modo auditor (lectura)</span>
+      </div>
+
+      <div id="panel-editar-moviles-flota">
+        <div class="admin-flota-head">
+          <span><i class="fa-solid fa-sliders"></i> ficha moviles_flota</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn-nuevo-flota" onclick="prepararNuevoMovilFlota()">+ nuevo</button>
+            <button type="button" onclick="bloquearPanelAdminFlota(true)" style="background:transparent; border:none; color:#F87171; cursor:pointer; font-size:0.75rem;" title="Bloquear edición"><i class="fa-solid fa-lock"></i></button>
+          </div>
+        </div>
+
+        <div class="admin-flota-grid">
+          <div class="admin-flota-field admin-flota-full">
+            <label for="sel-flota-movil">seleccionar móvil</label>
+            <select id="sel-flota-movil" onchange="cargarMovilEnFormulario(this.value)"></select>
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-id">id canónico</label>
+            <input type="text" id="inp-flota-id" placeholder="ej: movil4 o 24848479">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-nombre">nombre</label>
+            <input type="text" id="inp-flota-nombre" placeholder="Móvil 4 (José Catania)">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-tel">teléfono</label>
+            <input type="text" id="inp-flota-tel" placeholder="3815550221">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-tipo">tipo vehículo</label>
+            <select id="inp-flota-tipo">
+              <option value="camion">camion</option>
+              <option value="liviano">liviano</option>
+            </select>
+          </div>
+
+          <div class="admin-flota-field admin-flota-full">
+            <label for="inp-flota-link">link de transmisión (principal)</label>
+            <input type="text" id="inp-flota-link" placeholder="https://... o http://...">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-ip">ip privada (respaldo)</label>
+            <input type="text" id="inp-flota-ip" placeholder="192.168.100.119:8080">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-geo">geocerca asignada</label>
+            <input type="text" id="inp-flota-geo" placeholder="Syta Administracion">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-correo">correo</label>
+            <input type="text" id="inp-flota-correo" placeholder="correo@ejemplo.com">
+          </div>
+
+          <div class="admin-flota-field">
+            <label for="inp-flota-dir">dirección</label>
+            <input type="text" id="inp-flota-dir" placeholder="Dirección o referencia">
+          </div>
+
+          <div class="admin-flota-field admin-flota-full">
+            <label for="inp-flota-notas">notas</label>
+            <input type="text" id="inp-flota-notas" placeholder="Observaciones del móvil">
+          </div>
+        </div>
+
+        <div class="admin-flota-acciones">
+          <button type="button" class="btn-guardar-flota" onclick="guardarFichaMovilesFlota()">
+            <i class="fa-solid fa-floppy-disk"></i> guardar en supabase
+          </button>
+        </div>
+      </div>
     </div>
 
     <div id="lista-moviles">
@@ -309,12 +410,21 @@
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
     const DRONE_STREAM_URL = "";
+    const CLAVE_ADMIN_BUNKER = "ER9-2026"; // Cambiala por tu clave privada
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     function sanitizar(texto) {
       const div = document.createElement('div');
       div.textContent = texto;
       return div.innerHTML;
+    }
+
+    function canonizarClaveFlota(texto) {
+      return String(texto || "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\s\-_]/g, "")
+        .trim();
     }
 
     const USUARIO_DEMO = "Gustavo Fabián";
@@ -335,12 +445,13 @@
     window.addEventListener('resize', () => map.invalidateSize());
 
     const marcadores = {};
+    let flotaTabMap = {}, ultimosVivosRaw = [];
     let flotaActual = [], alertasActuales = [], geocercasActuales = [];
     let capaGeocercas = null, estadosPreviosMoviles = {}, ultimoAvisoEstadoTs = {}, primeraVez = true;
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
     let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
-    let audioCtxWilson = null;
+    let audioCtxWilson = null, adminFlotaDesbloqueado = false;
     let _timerSilencioVoz = null, _timerTopeVoz = null, _ultimoTextoVoz = "";
     window.locucionActual = null;
 
@@ -374,6 +485,168 @@
       document.getElementById('wilson-burbuja-box')?.classList.toggle('hablando-neon', wilsonHablando);
       document.getElementById('header-panel-wilson')?.classList.toggle('wilson-hablando-panel', wilsonHablando);
       document.getElementById('drone-cam-box')?.classList.toggle('boca-activa', wilsonHablando);
+    }
+
+    function actualizarEstadoVisualAdminFlota() {
+      const panel = document.getElementById("panel-editar-moviles-flota");
+      const btn = document.getElementById("btn-admin-flota");
+      const icono = document.getElementById("icono-candado-flota");
+      const texto = document.getElementById("texto-candado-flota");
+      const rolTxt = document.getElementById("estado-rol-flota");
+
+      if (panel) panel.classList.toggle("visible", adminFlotaDesbloqueado);
+      if (btn) btn.classList.toggle("desbloqueado", adminFlotaDesbloqueado);
+      if (icono) icono.className = adminFlotaDesbloqueado ? "fa-solid fa-lock-open" : "fa-solid fa-lock";
+      if (texto) texto.innerText = adminFlotaDesbloqueado ? "admin activo" : "editar ficha";
+      if (rolTxt) rolTxt.innerText = adminFlotaDesbloqueado ? "edición habilitada" : "modo auditor (lectura)";
+    }
+
+    function bloquearPanelAdminFlota(conVoz = false) {
+      adminFlotaDesbloqueado = false;
+      actualizarEstadoVisualAdminFlota();
+      if (conVoz) hablarWilson("Panel de edición bloqueado. Solo lectura activa, socio.");
+    }
+
+    function togglePanelAdminFlota() {
+      if (adminFlotaDesbloqueado) {
+        bloquearPanelAdminFlota(true);
+        return;
+      }
+      const claveIngresada = window.prompt("Ingresá tu clave de administrador para editar móviles:");
+      if (!claveIngresada || claveIngresada.trim() !== CLAVE_ADMIN_BUNKER) {
+        hablarWilson("Clave incorrecta. El auditor solo tiene permiso de lectura, socio.");
+        return;
+      }
+      adminFlotaDesbloqueado = true;
+      actualizarEstadoVisualAdminFlota();
+      poblarSelectorFlotaAdmin(movilEnfocadoId || "");
+      hablarWilson("Modo administrador habilitado. Ya podés editar los datos del móvil, socio.");
+    }
+
+    function poblarSelectorFlotaAdmin(idSeleccionado = "") {
+      const sel = document.getElementById("sel-flota-movil");
+      if (!sel) return;
+
+      const vistos = new Map();
+      Object.values(flotaTabMap).forEach(fila => {
+        if (fila && fila.id_canonico && !vistos.has(fila.id_canonico)) {
+          vistos.set(fila.id_canonico, fila);
+        }
+      });
+      flotaActual.forEach(m => {
+        if (m && m.id && !vistos.has(m.id)) {
+          vistos.set(m.id, {
+            id_canonico: m.id,
+            nombre: m.nombre,
+            telefono: m.telefono,
+            link_trasmision: m.link_trasmision || "",
+            ip_privada: m.ip || "",
+            correo_movil: m.correo || "",
+            direccion: m.direccion || "",
+            tipo_vehiculo: m.tipo_vehiculo || "camion",
+            geocerca_asignada: m.zona_actual || "",
+            notas: m.notas || ""
+          });
+        }
+      });
+
+      const lista = Array.from(vistos.values());
+      sel.innerHTML = lista.map(item =>
+        '<option value="' + sanitizar(item.id_canonico) + '">' +
+        sanitizar(item.nombre || item.id_canonico) + ' (' + sanitizar(item.id_canonico) + ')' +
+        '</option>'
+      ).join("");
+
+      const targetId = idSeleccionado || (lista[0] ? lista[0].id_canonico : "");
+      if (targetId) {
+        sel.value = targetId;
+        cargarMovilEnFormulario(targetId);
+      }
+    }
+
+    function cargarMovilEnFormulario(idCanon) {
+      const clave = canonizarClaveFlota(idCanon);
+      const filaTab = flotaTabMap[clave];
+      const movActual = flotaActual.find(m => m.id === idCanon || canonizarClaveFlota(m.id) === clave);
+      const src = filaTab || movActual || {};
+
+      document.getElementById("inp-flota-id").value = src.id_canonico || src.id || idCanon || "";
+      document.getElementById("inp-flota-nombre").value = src.nombre || "";
+      document.getElementById("inp-flota-tel").value = src.telefono || "";
+      document.getElementById("inp-flota-tipo").value = (src.tipo_vehiculo === "liviano") ? "liviano" : "camion";
+      document.getElementById("inp-flota-link").value = src.link_trasmision || "";
+      document.getElementById("inp-flota-ip").value = src.ip_privada || src.ip || "";
+      document.getElementById("inp-flota-geo").value = src.geocerca_asignada || src.zona_actual || "";
+      document.getElementById("inp-flota-correo").value = src.correo_movil || src.correo || "";
+      document.getElementById("inp-flota-dir").value = src.direccion || "";
+      document.getElementById("inp-flota-notas").value = src.notas || "";
+    }
+
+    function prepararNuevoMovilFlota() {
+      if (!adminFlotaDesbloqueado) return;
+      document.getElementById("inp-flota-id").value = "";
+      document.getElementById("inp-flota-nombre").value = "";
+      document.getElementById("inp-flota-tel").value = "";
+      document.getElementById("inp-flota-tipo").value = "camion";
+      document.getElementById("inp-flota-link").value = "";
+      document.getElementById("inp-flota-ip").value = "";
+      document.getElementById("inp-flota-geo").value = "";
+      document.getElementById("inp-flota-correo").value = "";
+      document.getElementById("inp-flota-dir").value = "";
+      document.getElementById("inp-flota-notas").value = "";
+      document.getElementById("inp-flota-id").focus();
+    }
+
+    async function guardarFichaMovilesFlota() {
+      if (!adminFlotaDesbloqueado) {
+        hablarWilson("Tenés que activar el modo administrador primero, socio.");
+        return;
+      }
+
+      const idRaw = document.getElementById("inp-flota-id").value.trim();
+      const nombre = document.getElementById("inp-flota-nombre").value.trim();
+      const idCanon = canonizarClaveFlota(idRaw || nombre);
+
+      if (!idCanon || !nombre) {
+        hablarWilson("Completá al menos el ID y el nombre del móvil antes de guardar, socio.");
+        return;
+      }
+
+      const registro = {
+        id_canonico: idCanon,
+        id_movil_raw: idRaw || idCanon,
+        nombre: nombre,
+        telefono: document.getElementById("inp-flota-tel").value.trim().replace(/\.0$/, ""),
+        tipo_vehiculo: document.getElementById("inp-flota-tipo").value || "camion",
+        link_trasmision: document.getElementById("inp-flota-link").value.trim(),
+        ip_privada: document.getElementById("inp-flota-ip").value.trim(),
+        geocerca_asignada: document.getElementById("inp-flota-geo").value.trim(),
+        correo_movil: document.getElementById("inp-flota-correo").value.trim(),
+        direccion: document.getElementById("inp-flota-dir").value.trim(),
+        notas: document.getElementById("inp-flota-notas").value.trim(),
+        actualizado_en: new Date().toISOString()
+      };
+
+      const { error } = await sb
+        .from("moviles_flota")
+        .upsert(registro, { onConflict: "id_canonico" });
+
+      if (error) {
+        actualizarEstadoConexionNube("ERROR GUARDAR", "error");
+        hablarWilson("No pude guardar en moviles_flota. Revisá los permisos o RLS de escritura en Supabase, socio.");
+        return;
+      }
+
+      flotaTabMap[canonizarClaveFlota(registro.id_canonico)] = registro;
+      flotaTabMap[canonizarClaveFlota(registro.id_movil_raw)] = registro;
+      flotaTabMap[canonizarClaveFlota(registro.nombre)] = registro;
+
+      if (ultimosVivosRaw.length > 0) {
+        renderizarFlota(ultimosVivosRaw);
+      }
+      poblarSelectorFlotaAdmin(registro.id_canonico);
+      actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+      hablarWilson("Ficha de " + registro.nombre + " guardada en Supabase, socio.");
     }
 
     const LISTA_COMANDOS_VOZ = [
@@ -561,8 +834,8 @@
       (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron("PATRULLA AÉREA", "ZONA OPERATIVA ER9");
     }
 
-    function normalizarUrlIpWebcam(ipDestino) {
-      let raw = String(ipDestino || "").trim();
+    function normalizarUrlCamara(destino) {
+      let raw = String(destino || "").trim();
       if (!raw) return "";
       if (!/^https?:\/\//i.test(raw)) {
         raw = "http://" + raw;
@@ -578,8 +851,8 @@
       }
     }
 
-    function abrirCamaraMovil(nombre, ipDestino) {
-      const urlVideo = String(ipDestino || "").trim();
+    function abrirCamaraMovil(nombre, destino) {
+      const urlVideo = String(destino || "").trim();
       if (
         !urlVideo ||
         urlVideo === "undefined" ||
@@ -590,7 +863,7 @@
         return;
       }
 
-      const urlFinal = normalizarUrlIpWebcam(urlVideo);
+      const urlFinal = normalizarUrlCamara(urlVideo);
       const cajaCam = document.getElementById('movil-cam-box');
       const imgVideo = document.getElementById('movil-cam-video');
       const iframeVideo = document.getElementById('movil-cam-iframe');
@@ -609,11 +882,11 @@
         iframeVideo.style.display = 'none';
         iframeVideo.src = "";
         fallbackBox.innerHTML =
-          '<span>Cámara local HTTP bloqueada dentro de HTTPS:<br><b>' + sanitizar(urlFinal) + '</b></span>' +
+          '<span>Cámara HTTP bloqueada dentro de HTTPS:<br><b>' + sanitizar(urlFinal) + '</b></span>' +
           '<a href="' + sanitizar(urlFinal) + '" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir en pestaña</a>';
         fallbackBox.style.display = 'flex';
         cajaCam.classList.remove('oculto');
-        hablarWilson("La cámara del " + nombre + " está por HTTP local, socio. Tocá abrir en pestaña.");
+        hablarWilson("La cámara del " + nombre + " está en HTTP, socio. Tocá abrir en pestaña.");
         return;
       }
 
@@ -958,20 +1231,50 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    async function cargarTablaFlotaSupabase() {
+      const { data, error } = await sb.from('moviles_flota').select('*');
+      if (error) {
+        console.warn("Aviso leyendo moviles_flota:", error.message);
+        return false;
+      }
+      flotaTabMap = {};
+      (data || []).forEach(fila => {
+        if (fila.id_canonico) flotaTabMap[canonizarClaveFlota(fila.id_canonico)] = fila;
+        if (fila.id_movil_raw) flotaTabMap[canonizarClaveFlota(fila.id_movil_raw)] = fila;
+        if (fila.nombre) flotaTabMap[canonizarClaveFlota(fila.nombre)] = fila;
+      });
+      if (adminFlotaDesbloqueado) {
+        poblarSelectorFlotaAdmin(document.getElementById("sel-flota-movil")?.value || movilEnfocadoId || "");
+      }
+      return true;
+    }
+
+    function buscarFichaEnFlotaTab(idMovil, nombreMovil) {
+      const claves = [
+        canonizarClaveFlota(idMovil),
+        canonizarClaveFlota(nombreMovil)
+      ].filter(Boolean);
+      for (const k of claves) {
+        if (flotaTabMap[k]) return flotaTabMap[k];
+      }
+      return {};
+    }
+
     async function refrescarMovilesVivoSupabase() {
       try {
-        const { data: vivos, error } = await sb
-          .from('moviles_vivo')
-          .select('*')
-          .order('nombre', { ascending: true });
+        const [{ data: vivos, error }] = await Promise.all([
+          sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
+          cargarTablaFlotaSupabase()
+        ]);
 
         if (error) {
           console.error("Error leyendo moviles_vivo en Supabase:", error.message);
           actualizarEstadoConexionNube("ERROR VIVOS", "error");
           return;
         }
-        actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
-        renderizarFlota(vivos || []);
+        ultimosVivosRaw = vivos || [];
+        actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+        renderizarFlota(ultimosVivosRaw);
       } catch (err) {
         console.error("Fallo de red en refrescarMovilesVivoSupabase:", err);
         actualizarEstadoConexionNube("SIN RED", "error");
@@ -1007,7 +1310,8 @@
         ] = await Promise.all([
           sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
           sb.from('geocercas').select('*').order('id', { ascending: true }),
-          sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE')
+          sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE'),
+          cargarTablaFlotaSupabase()
         ]);
 
         const errores = [errVivos, errGeos, errAlertas].filter(Boolean);
@@ -1015,7 +1319,7 @@
           console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
           actualizarEstadoConexionNube("SYNC PARCIAL", "error");
         } else {
-          actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
+          actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
         }
 
         if (geos) geocercasActuales = geos;
@@ -1024,7 +1328,8 @@
           actualizarBannerAlertas();
         }
         if (vivos) {
-          renderizarFlota(vivos);
+          ultimosVivosRaw = vivos;
+          renderizarFlota(ultimosVivosRaw);
         } else {
           document.getElementById('lista-moviles').innerHTML =
             '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">No se pudieron cargar los móviles desde Supabase.</div>';
@@ -1043,6 +1348,10 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
             await refrescarMovilesVivoSupabase();
           })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_flota' }, async () => {
+            await cargarTablaFlotaSupabase();
+            if (ultimosVivosRaw.length > 0) renderizarFlota(ultimosVivosRaw);
+          })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'historico_alertas' }, async () => {
             await refrescarAlertasPendientesSupabase();
           })
@@ -1055,7 +1364,7 @@
           })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              actualizarEstadoConexionNube("V10.1 LIVE ●", "ok");
+              actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
               actualizarEstadoConexionNube("SIN LIVE", "error");
             } else {
@@ -1127,7 +1436,7 @@
       const velTxt = Number(m.velocidad || 0);
       const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
       const mensaje =
-        "*Búnker ER9 V10.1 - Ubicación de " + m.nombre + "*\n" +
+        "*Búnker ER9 V10.2 - Ubicación de " + m.nombre + "*\n" +
         "Estado: " + estadoTxt + "\n" +
         "Velocidad: " + velTxt + " km/h\n" +
         "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
@@ -1144,9 +1453,18 @@
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
+        const ficha = buscarFichaEnFlotaTab(v.id_canonico, v.nombre);
+        const linkRaw = String(v.link_trasmision || ficha.link_trasmision || "").trim();
+        const esLinkReal = /^https?:\/\//i.test(linkRaw) && !/transmisi[oó]n en vivo/i.test(linkRaw);
+
+        const ipRespaldoRaw = String(v.ip_camara || v.ip || ficha.ip_privada || "").trim();
+        const ipRespaldo = (ipRespaldoRaw && !/transmisi[oó]n en vivo/i.test(ipRespaldoRaw)) ? ipRespaldoRaw : "";
+
+        const destinoCamara = esLinkReal ? linkRaw : ipRespaldo;
+
         return {
           id: v.id_canonico,
-          nombre: v.nombre || v.id_canonico,
+          nombre: ficha.nombre || v.nombre || v.id_canonico,
           lat: parseFloat(String(v.lat).replace(',', '.')),
           lng: parseFloat(String(v.lng).replace(',', '.')),
           velocidad: Number(v.velocidad_kmh || 0),
@@ -1157,11 +1475,14 @@
           km_dia: Number(v.km_dia || 0),
           km_mes: Number(v.km_mes || 0),
           ultimo_registro: v.ultimo_registro ? new Date(v.ultimo_registro).toLocaleString('es-AR') : 'no disponible',
-          tipo_vehiculo: v.tipo_vehiculo || 'camion',
-          telefono: v.telefono || '',
-          correo: v.correo || '',
-          ip: v.ip_camara || v.ip || '',
-          zona_actual: v.geocerca_asignada || v.zona_actual || ''
+          tipo_vehiculo: ficha.tipo_vehiculo || v.tipo_vehiculo || 'camion',
+          telefono: String(ficha.telefono || v.telefono || "").trim(),
+          correo: String(ficha.correo_movil || v.correo || "").trim(),
+          direccion: String(ficha.direccion || v.direccion || "").trim(),
+          notas: String(ficha.notas || v.notas || "").trim(),
+          link_trasmision: linkRaw,
+          ip: destinoCamara,
+          zona_actual: String(ficha.geocerca_asignada || v.geocerca_asignada || v.zona_actual || "").trim()
         };
       });
 
@@ -1227,7 +1548,8 @@
         card.onclick = () => enfocarMovil(m);
         card.innerHTML = '<div class="card-top"><div><div class="movil-nombre">' + nomLimpio + '</div><div class="movil-id">id: ' + idLimpio + (m.zona_actual ? ' · ' + sanitizar(m.zona_actual) : '') + '</div></div><span class="movil-badge ' + (estadoActual === "En movimiento" ? 'badge-movimiento' : 'badge-detenido') + '">' + estadoActual.toLowerCase() + '</span></div>' +
           '<div class="card-body"><div class="card-telemetria-extra"><span class="telemetria-pill">' + badgeCarga + ' ' + sanitizar(m.bateria) + '</span><span class="telemetria-pill" style="color: #FBBF24;"><i class="fa-solid fa-gas-pump"></i> ' + sanitizar(m.combustible) + '</span><span class="telemetria-pill" style="color: #38BDF8;"><i class="fa-solid fa-road"></i> ' + m.km_mes.toFixed(1) + ' km</span></div><div class="card-vel"><i class="fa-solid fa-gauge-high"></i> ' + vel + ' <span style="font-size: 0.65rem;">km/h</span></div></div>' +
-          '<div class="card-ficha-extra"><span><i class="fa-solid fa-car-side"></i> ' + sanitizar(m.tipo_vehiculo) + '</span>' + (m.telefono ? '<span><i class="fa-solid fa-phone"></i> ' + sanitizar(m.telefono) + '</span>' : '<span><i class="fa-solid fa-phone"></i> sin tel</span>') + '</div>' +
+          '<div class="card-ficha-extra"><span><i class="fa-solid fa-car-side"></i> ' + sanitizar(m.tipo_vehiculo) + '</span>' + (m.telefono ? '<span><i class="fa-solid fa-phone"></i> ' + sanitizar(m.telefono) + '</span>' : '<span><i class="fa-solid fa-phone"></i> sin tel</span>') + (m.ip ? '<span><i class="fa-solid fa-video"></i> ' + sanitizar(m.ip) + '</span>' : '') + '</div>' +
+          (m.correo || m.direccion ? '<div class="card-ficha-extra">' + (m.correo ? '<span><i class="fa-solid fa-envelope"></i> ' + sanitizar(m.correo) + '</span>' : '') + (m.direccion ? '<span><i class="fa-solid fa-location-dot"></i> ' + sanitizar(m.direccion) + '</span>' : '') + '</div>' : '') +
           '<div class="card-acciones" onclick="event.stopPropagation()"><a href="' + urlStreet + '" target="_blank" class="btn-accion btn-street"><i class="fa-solid fa-street-view"></i></a><a href="' + urlWsp + '" target="_blank" class="btn-accion btn-wsp"><i class="fa-brands fa-whatsapp"></i></a><button class="btn-accion btn-ruta" onclick="cargarRutaMovil(\'' + idLimpio + '\', \'' + nomLimpio + '\')"><i class="fa-solid fa-route"></i></button><button class="btn-accion btn-drone" onclick="comandarDrone(\'' + nomLimpio + '\')"><i class="fa-solid fa-helicopter"></i></button><button class="btn-accion btn-cam" onclick="abrirCamaraMovil(\'' + nomLimpio + '\', \'' + sanitizar(m.ip) + '\')"><i class="fa-solid fa-video"></i></button></div>';
         fragmento.appendChild(card);
       });
@@ -1238,17 +1560,24 @@
       document.getElementById('total-movimiento').innerText = countMov;
       document.getElementById('total-detenidos').innerText = countDet;
 
+      if (adminFlotaDesbloqueado) {
+        poblarSelectorFlotaAdmin(document.getElementById("sel-flota-movil")?.value || movilEnfocadoId || "");
+      }
+
       if (primeraVez) {
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        hablarWilson("Búnker ER9 V10.1 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
+        hablarWilson("Búnker ER9 V10.2 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
       }
     }
 
     function enfocarMovil(m, textoPersonalizado) {
       if (!m) return;
       movilEnfocadoId = m.id;
+      if (adminFlotaDesbloqueado) {
+        poblarSelectorFlotaAdmin(m.id);
+      }
       if (textoPersonalizado !== false) {
         hablarWilson(textoPersonalizado || ("Enfocando el " + m.nombre + ", socio."));
       }
@@ -1543,7 +1872,7 @@
     function forzarReporteWilson() {
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
-      hablarWilson("Reporte Búnker ER9 V10.1. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
+      hablarWilson("Reporte Búnker ER9 V10.2. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
 
     async function enviarConsultaTexto() {
@@ -1703,12 +2032,14 @@
             ? ("en movimiento a " + movilDirecto.velocidad + " kilómetros por hora")
             : "detenido";
           const telFicha = movilDirecto.telefono ? (", teléfono " + movilDirecto.telefono) : ", sin teléfono cargado";
+          const mailFicha = movilDirecto.correo ? (", correo " + movilDirecto.correo) : "";
+          const dirFicha = movilDirecto.direccion ? (", dirección " + movilDirecto.direccion) : "";
           enfocarMovil(
             movilDirecto,
             "Ficha del " + movilDirecto.nombre + ": " + velTxt +
             ", combustible al " + movilDirecto.combustible +
             ", batería al " + movilDirecto.bateria +
-            telFicha +
+            telFicha + mailFicha + dirFicha +
             ", último registro " + movilDirecto.ultimo_registro + ", socio."
           );
           return;
