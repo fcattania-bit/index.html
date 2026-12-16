@@ -429,6 +429,48 @@
         .trim();
     }
 
+    function parsearTimestampSeguro(valor) {
+      if (!valor) return 0;
+      if (typeof valor === "number" && !Number.isNaN(valor)) return valor;
+      const str = String(valor).trim();
+      const isoTry = Date.parse(str);
+      if (!Number.isNaN(isoTry)) return isoTry;
+
+      const matchLatam = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (matchLatam) {
+        const d = parseInt(matchLatam[1], 10);
+        const m = parseInt(matchLatam[2], 10) - 1;
+        const y = parseInt(matchLatam[3], 10);
+        const hh = parseInt(matchLatam[4] || "0", 10);
+        const mm = parseInt(matchLatam[5] || "0", 10);
+        const ss = parseInt(matchLatam[6] || "0", 10);
+        const t = new Date(y, m, d, hh, mm, ss).getTime();
+        if (!Number.isNaN(t)) return t;
+      }
+      return 0;
+    }
+
+    function esRegistroMasReciente(nuevo, actual) {
+      if (!actual) return true;
+      const tNuevo = parsearTimestampSeguro(nuevo.ultimo_registro);
+      const tActual = parsearTimestampSeguro(actual.ultimo_registro);
+
+      if (tNuevo > 0 && tActual > 0) {
+        if (tNuevo !== tActual) return tNuevo > tActual;
+      } else if (tNuevo > 0 && tActual === 0) {
+        return true;
+      } else if (tNuevo === 0 && tActual > 0) {
+        return false;
+      }
+
+      const idNuevo = Number(nuevo._rowId ?? nuevo.id ?? 0);
+      const idActual = Number(actual._rowId ?? actual.id ?? 0);
+      if (!Number.isNaN(idNuevo) && !Number.isNaN(idActual) && idNuevo !== idActual) {
+        return idNuevo > idActual;
+      }
+      return true;
+    }
+
     const USUARIO_DEMO = "Gustavo Fabián";
     const capaDia = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
     const capaNoche = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-modo-noche' });
@@ -1277,6 +1319,7 @@
 
     function normalizarFilaVivo(r) {
       return {
+        _rowId: r.id,
         id_canonico: r.id_canonico || r.id_movil || "",
         nombre: r.nombre || r.id_canonico || r.id_movil || "",
         lat: r.lat ?? r.latitud,
@@ -1288,7 +1331,7 @@
         combustible: r.combustible,
         km_dia: r.km_dia,
         km_mes: r.km_mes,
-        ultimo_registro: r.ultimo_registro || r.fecha_hora || r.creado_en || "",
+        ultimo_registro: r.fecha_hora || r.ultimo_registro || r.creado_en || "",
         link_trasmision: r.link_trasmision,
         ip_camara: r.ip_camara,
         ip: r.ip,
@@ -1309,10 +1352,8 @@
         const idRaw = String(v.id_canonico || "").trim();
         if (!idRaw) return;
         const clave = canonizarClaveFlota(idRaw);
-        const tsNueva = v.ultimo_registro ? new Date(v.ultimo_registro).getTime() : 0;
         const prev = mapa.get(clave);
-        const tsPrev = prev?.ultimo_registro ? new Date(prev.ultimo_registro).getTime() : -1;
-        if (!prev || (!Number.isNaN(tsNueva) && tsNueva >= tsPrev) || Number.isNaN(tsPrev)) {
+        if (esRegistroMasReciente(v, prev)) {
           mapa.set(clave, v);
         }
       });
@@ -1320,28 +1361,30 @@
     }
 
     async function consultarUltimosVivosPrincipal() {
-      const respVivo = await sb
-        .from(TABLA_VIVOS_PRINCIPAL)
-        .select('*')
-        .order('nombre', { ascending: true });
-
-      if (!respVivo.error && Array.isArray(respVivo.data) && respVivo.data.length > 0) {
-        return { data: consolidarUltimosPorClave(respVivo.data), error: null };
-      }
-
       const respSheets = await sb
         .from(TABLA_RADAR_SHEETS)
         .select('*')
-        .order('fecha_hora', { ascending: false })
-        .limit(400);
+        .order('id', { ascending: false })
+        .limit(500);
 
-      if (!respSheets.error && Array.isArray(respSheets.data) && respSheets.data.length > 0) {
-        return { data: consolidarUltimosPorClave(respSheets.data), error: null };
+      const respVivo = await sb
+        .from(TABLA_VIVOS_PRINCIPAL)
+        .select('*')
+        .order('id', { ascending: false })
+        .limit(300);
+
+      const combinadas = [
+        ...(Array.isArray(respSheets.data) ? respSheets.data : []),
+        ...(Array.isArray(respVivo.data) ? respVivo.data : [])
+      ];
+
+      if (combinadas.length > 0) {
+        return { data: consolidarUltimosPorClave(combinadas), error: null };
       }
 
       return {
-        data: consolidarUltimosPorClave(respVivo.data || []),
-        error: respVivo.error || respSheets.error || null
+        data: [],
+        error: respSheets.error || respVivo.error || null
       };
     }
 
@@ -1746,7 +1789,7 @@
         .map(p => ({
           lat: parseFloat(String(p.latitud ?? p.lat).replace(',', '.')),
           lng: parseFloat(String(p.longitud ?? p.lng).replace(',', '.')),
-          ts: (p.fecha_hora || p.creado_en) ? new Date(p.fecha_hora || p.creado_en).getTime() : 0
+          ts: (p.fecha_hora || p.creado_en) ? parsearTimestampSeguro(p.fecha_hora || p.creado_en) : 0
         }))
         .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng));
 
@@ -1779,7 +1822,7 @@
         .in('id_movil', variantesId)
         .gte('fecha_hora', desde)
         .lte('fecha_hora', hasta)
-        .order('fecha_hora', { ascending: true })
+        .order('id', { ascending: true })
         .limit(1500);
 
       let etiquetaFecha = fechaSel;
@@ -1789,7 +1832,7 @@
           .from(TABLA_RADAR_SHEETS)
           .select('*')
           .in('id_movil', variantesId)
-          .order('fecha_hora', { ascending: false })
+          .order('id', { ascending: false })
           .limit(200);
 
         if (!respUltSheets.error && respUltSheets.data && respUltSheets.data.length > 0) {
@@ -1800,7 +1843,7 @@
             .from('radar_historial')
             .select('*')
             .in('id_canonico', variantesId)
-            .order('creado_en', { ascending: false })
+            .order('id', { ascending: false })
             .limit(200);
           if (!respUltHist.error && respUltHist.data && respUltHist.data.length > 0) {
             puntos = respUltHist.data.reverse();
