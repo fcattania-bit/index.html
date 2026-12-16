@@ -411,6 +411,7 @@
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
     const DRONE_STREAM_URL = "https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0";
     const CLAVE_ADMIN_BUNKER = "ER9-2026";
+    const TABLA_VIVOS_PRINCIPAL = "moviles_vivo";
     const TABLA_RADAR_SHEETS = "radar_sheets";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -452,7 +453,7 @@
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
     let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
-    let audioCtxWilson = null, adminFlotaDesbloqueado = false;
+    let audioCtxWilson = null, adminFlotaDesbloqueado = false, timerRefrescoRespaldo = null;
     let _timerSilencioVoz = null, _timerTopeVoz = null, _ultimoTextoVoz = "";
     window.locucionActual = null;
 
@@ -1274,36 +1275,60 @@
       return {};
     }
 
-    function consolidarUltimosDesdeRadarSheets(filas) {
+    function normalizarFilaVivo(r) {
+      return {
+        id_canonico: r.id_canonico || r.id_movil || "",
+        nombre: r.nombre || r.id_canonico || r.id_movil || "",
+        lat: r.lat ?? r.latitud,
+        lng: r.lng ?? r.longitud,
+        velocidad_kmh: r.velocidad_kmh ?? r.velocidad ?? 0,
+        estado: r.estado || 'Detenido',
+        bateria: r.bateria || '100%',
+        cargando: r.cargando,
+        combustible: r.combustible,
+        km_dia: r.km_dia,
+        km_mes: r.km_mes,
+        ultimo_registro: r.ultimo_registro || r.fecha_hora || r.creado_en || "",
+        link_trasmision: r.link_trasmision,
+        ip_camara: r.ip_camara,
+        ip: r.ip,
+        telefono: r.telefono,
+        correo: r.correo,
+        direccion: r.direccion,
+        notas: r.notas,
+        tipo_vehiculo: r.tipo_vehiculo,
+        geocerca_asignada: r.geocerca_asignada,
+        zona_actual: r.zona_actual
+      };
+    }
+
+    function consolidarUltimosPorClave(filas) {
       const mapa = new Map();
-      (filas || []).forEach(r => {
-        const idRaw = String(r.id_movil || r.id_canonico || "").trim();
+      (filas || []).forEach(raw => {
+        const v = normalizarFilaVivo(raw);
+        const idRaw = String(v.id_canonico || "").trim();
         if (!idRaw) return;
         const clave = canonizarClaveFlota(idRaw);
-        const tsNueva = r.fecha_hora ? new Date(r.fecha_hora).getTime() : 0;
+        const tsNueva = v.ultimo_registro ? new Date(v.ultimo_registro).getTime() : 0;
         const prev = mapa.get(clave);
-        const tsPrev = prev?.fecha_hora ? new Date(prev.fecha_hora).getTime() : -1;
-        if (!prev || tsNueva >= tsPrev) {
-          mapa.set(clave, {
-            id_canonico: idRaw,
-            nombre: r.nombre || idRaw,
-            lat: r.latitud,
-            lng: r.longitud,
-            velocidad_kmh: r.velocidad,
-            estado: r.estado,
-            bateria: r.bateria,
-            cargando: r.cargando,
-            combustible: r.combustible,
-            km_dia: r.km_dia,
-            km_mes: r.km_mes,
-            ultimo_registro: r.fecha_hora
-          });
+        const tsPrev = prev?.ultimo_registro ? new Date(prev.ultimo_registro).getTime() : -1;
+        if (!prev || (!Number.isNaN(tsNueva) && tsNueva >= tsPrev) || Number.isNaN(tsPrev)) {
+          mapa.set(clave, v);
         }
       });
       return Array.from(mapa.values()).sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || "")));
     }
 
-    async function consultarUltimosVivosConRespaldo() {
+    async function consultarUltimosVivosPrincipal() {
+      const respVivo = await sb
+        .from(TABLA_VIVOS_PRINCIPAL)
+        .select('*')
+        .order('nombre', { ascending: true });
+
+      if (!respVivo.error && Array.isArray(respVivo.data) && respVivo.data.length > 0) {
+        return { data: consolidarUltimosPorClave(respVivo.data), error: null };
+      }
+
       const respSheets = await sb
         .from(TABLA_RADAR_SHEETS)
         .select('*')
@@ -1311,24 +1336,19 @@
         .limit(400);
 
       if (!respSheets.error && Array.isArray(respSheets.data) && respSheets.data.length > 0) {
-        return { data: consolidarUltimosDesdeRadarSheets(respSheets.data), error: null };
+        return { data: consolidarUltimosPorClave(respSheets.data), error: null };
       }
 
-      const respVivo = await sb
-        .from('moviles_vivo')
-        .select('*')
-        .order('nombre', { ascending: true });
-
       return {
-        data: respVivo.data || [],
-        error: respVivo.error || (respSheets.error && respSheets.data?.length === 0 ? null : respSheets.error)
+        data: consolidarUltimosPorClave(respVivo.data || []),
+        error: respVivo.error || respSheets.error || null
       };
     }
 
     async function refrescarMovilesVivoSupabase() {
       try {
         const [{ data: vivos, error }] = await Promise.all([
-          consultarUltimosVivosConRespaldo(),
+          consultarUltimosVivosPrincipal(),
           cargarTablaFlotaSupabase()
         ]);
 
@@ -1373,7 +1393,7 @@
           { data: geos, error: errGeos },
           { data: alertas, error: errAlertas }
         ] = await Promise.all([
-          consultarUltimosVivosConRespaldo(),
+          consultarUltimosVivosPrincipal(),
           sb.from('geocercas').select('*').order('id', { ascending: true }),
           sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE'),
           cargarTablaFlotaSupabase()
@@ -1410,10 +1430,10 @@
     function suscribirRealtimeSupabase() {
       try {
         sb.channel('bunker-er9-v10-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_RADAR_SHEETS }, async () => {
+          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_VIVOS_PRINCIPAL }, async () => {
             await refrescarMovilesVivoSupabase();
           })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
+          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_RADAR_SHEETS }, async () => {
             await refrescarMovilesVivoSupabase();
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_flota' }, async () => {
@@ -1442,6 +1462,14 @@
       } catch (err) {
         console.error("Error suscribiendo Realtime:", err);
         actualizarEstadoConexionNube("SIN LIVE", "error");
+      }
+
+      if (!timerRefrescoRespaldo) {
+        timerRefrescoRespaldo = setInterval(async () => {
+          if (!document.hidden) {
+            await refrescarMovilesVivoSupabase();
+          }
+        }, 6000);
       }
     }
 
