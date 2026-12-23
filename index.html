@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sistema ER9 - Control de Flota y Dron V10.2</title>
+  <title>Sistema ER9 - Control de Flota y Dron V13</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,7 +17,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-main); height: 100vh; width: 100vw; display: flex; flex-direction: row; overflow: hidden; }
     .mapa-modo-noche { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7); }
-
+  
     .dashboard-alerta-marco {
       position: fixed; inset: 0; pointer-events: none; z-index: 2500;
       border: 4px solid transparent; box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0);
@@ -31,26 +31,26 @@
       0% { border-color: rgba(239, 68, 68, 0.35); box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.25), 0 0 12px rgba(239, 68, 68, 0.3); }
       100% { border-color: rgba(239, 68, 68, 1); box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.6), 0 0 30px rgba(239, 68, 68, 0.85); }
     }
-
+  
     #sidebar { width: 350px; min-width: 310px; height: 100vh; background-color: var(--bg-panel); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
     .header-panel { flex-shrink: 0; padding: 10px 12px; background: linear-gradient(180deg, #162032 0%, var(--bg-panel) 100%); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 7px; max-height: 62vh; overflow-y: auto; }
     .header-panel.wilson-hablando-panel, body.wilson-hablando-activo .header-panel { border-bottom-color: #22D3EE; box-shadow: inset 0 -2px 18px rgba(37, 99, 235, 0.45), 0 4px 22px rgba(34, 211, 238, 0.32); }
-
+  
     .title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
     .title-row h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent-cyan); }
-
+  
     .wilson-boca-abstracta { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 14px; border-radius: 999px; background: rgba(37, 99, 235, 0.16); border: 1px solid rgba(56, 189, 248, 0.5); padding: 0 4px; }
     .wilson-boca-abstracta .labio-linea { width: 14px; height: 2.5px; border-radius: 999px; background: #38BDF8; transition: all 0.12s ease; }
     body.wilson-hablando-activo .wilson-boca-abstracta { background: rgba(6, 182, 212, 0.28); border-color: #22D3EE; box-shadow: 0 0 12px rgba(34, 211, 238, 0.8); }
     body.wilson-hablando-activo .wilson-boca-abstracta .labio-linea { height: 7px; width: 17px; background: #E0F2FE; box-shadow: 0 0 9px #22D3EE; animation: modularBocaAbstracta 0.24s infinite alternate ease-in-out; }
     @keyframes modularBocaAbstracta { 0% { transform: scaleX(0.75) scaleY(0.55); } 50% { transform: scaleX(1.18) scaleY(1.25); } 100% { transform: scaleX(0.9) scaleY(0.75); } }
-
+  
     .wilson-badge { display: flex; align-items: center; gap: 5px; background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
     .wilson-badge.hablando-neon, body.wilson-hablando-activo .wilson-badge { background: linear-gradient(90deg, rgba(37, 99, 235, 0.55) 0%, rgba(6, 182, 212, 0.5) 100%); border: 1.5px solid #22D3EE; color: #FFFFFF; box-shadow: 0 0 12px #22D3EE; }
-
+  
     .wilson-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-wilson); animation: pulse 1.5s infinite; }
     body.wilson-hablando-activo .wilson-dot { width: 8px; height: 8px; background-color: #22D3EE; animation: none; }
-
+  
     .wilson-bars { display: inline-flex; align-items: center; gap: 2px; height: 11px; margin-left: 1px; }
     .wilson-bars span { display: inline-block; width: 2px; height: 4px; border-radius: 2px; background: #C4B5FD; opacity: 0.45; }
     body.wilson-hablando-activo .wilson-bars span { opacity: 1; background: #22D3EE; animation: ondaVozBarra 0.35s infinite ease-in-out alternate; }
@@ -59,18 +59,18 @@
     .wilson-bars span:nth-child(4) { animation-delay: 0.3s; }
     @keyframes ondaVozBarra { 0% { height: 3px; } 100% { height: 11px; } }
     @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
-
+  
     .caja-consulta-wilson { display: flex; align-items: center; gap: 4px; }
     .caja-consulta-wilson input { background: rgba(17, 24, 39, 0.95); border: 1px solid var(--accent-wilson); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 0.73rem; outline: none; width: 108px; }
     .caja-consulta-wilson input::placeholder { color: var(--text-muted); }
     .btn-enviar-consulta { background: var(--accent-wilson); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; }
     .btn-enviar-consulta:hover { background: #7C3AED; }
-
+  
     .btn-mic-wilson { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.73rem; }
     .btn-mic-wilson:hover { background: var(--accent-wilson); color: #fff; }
     .btn-mic-wilson.escuchando { background: #DC2626; border: 1.5px solid #FCA5A5; color: #FFFFFF; box-shadow: 0 0 12px #EF4444; animation: latidoMicRojo 0.9s infinite; }
     @keyframes latidoMicRojo { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9); } 70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-
+  
     #wilson-burbuja-box { display: none; background: rgba(139, 92, 246, 0.14); border: 1px solid var(--accent-wilson); border-radius: 8px; padding: 8px 10px; font-size: 0.71rem; color: #EDE9FE; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
     #wilson-burbuja-box.visible { display: flex; }
     .burbuja-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 1px solid rgba(139, 92, 246, 0.35); padding-bottom: 4px; }
@@ -78,11 +78,11 @@
     .burbuja-texto-vivo { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #FFFFFF; background: rgba(11, 15, 25, 0.65); padding: 5px 7px; border-radius: 5px; border: 1px dashed rgba(196, 181, 253, 0.45); min-height: 24px; word-break: break-word; }
     .burbuja-comandos-lista { display: flex; flex-direction: column; gap: 4px; line-height: 1.35; }
     .burbuja-cmd-item b { color: #06B6D4; }
-
+  
     #seguimiento-banner { display: none; background: rgba(6, 182, 212, 0.16); border: 1px solid var(--accent-cyan); color: #CFFAFE; padding: 5px 9px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 6px; }
     #seguimiento-banner.visible { display: flex; }
     .btn-stop-seg { background: var(--accent-cyan); color: #000; border: none; border-radius: 4px; padding: 2px 7px; font-size: 0.63rem; font-weight: 800; cursor: pointer; }
-
+  
     #alerta-banner { display: none; background: linear-gradient(90deg, rgba(220, 38, 38, 0.95) 0%, rgba(185, 28, 28, 0.95) 100%); border: 1px solid #f87171; color: #FFFFFF; padding: 7px 10px; border-radius: 8px; font-size: 0.73rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
     .alerta-icono-campana { display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #FEE2E2; animation: repiqueCampana 1s infinite ease-in-out; }
     @keyframes repiqueCampana { 0% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
@@ -104,10 +104,10 @@
     .stat-item { background-color: var(--bg-card); padding: 4px 2px; border-radius: 6px; border: 1px solid var(--border-color); }
     .stat-val { font-size: 0.9rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
     .stat-lbl { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; }
-
+  
     .btn-admin-flota { background: rgba(139, 92, 246, 0.16); border: 1px solid var(--accent-wilson); color: #DDD6FE; padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .btn-admin-flota.desbloqueado { background: rgba(16, 185, 129, 0.22); border-color: var(--accent-green); color: #A7F3D0; }
-
+  
     #panel-editar-moviles-flota { display: none; flex-direction: column; gap: 6px; background: rgba(17, 24, 39, 0.96); border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 8px; }
     #panel-editar-moviles-flota.visible { display: flex; }
     .admin-flota-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 800; color: var(--accent-cyan); }
@@ -120,7 +120,7 @@
     .admin-flota-acciones { display: flex; gap: 5px; margin-top: 2px; }
     .btn-guardar-flota { flex: 1; background: var(--accent-green); color: #052e16; border: none; border-radius: 6px; padding: 6px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
     .btn-nuevo-flota { background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); border-radius: 6px; padding: 6px 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer; }
-
+  
     #lista-moviles { flex: 1 1 auto; overflow-y: auto !important; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
     .card-movil { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
     .card-movil.selected { border-color: var(--accent-cyan); background-color: #1E293B; }
@@ -147,19 +147,19 @@
     .custom-movil-label { background: rgba(17, 24, 39, 0.95); border-radius: 6px; padding: 4px 8px; color: #ffffff; font-family: 'Inter', sans-serif; font-size: 11px; white-space: nowrap; text-align: center; user-select: none; cursor: pointer; }
     .neonu-detenido { box-shadow: 0 0 6px rgba(255, 165, 0, 0.7); border: 1.5px solid #ffa500; }
     .neonu-movimiento { box-shadow: 0 0 8px rgba(16, 185, 129, 0.9); border: 1.5px solid var(--accent-green); }
-
+  
     .drone-cam-container { position: absolute; bottom: 20px; left: 20px; width: 290px; height: 190px; background-color: var(--bg-panel); border: 2px solid var(--accent-drone); border-radius: 8px; z-index: 1050; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.65); }
     .drone-cam-container.oculto { display: none !important; }
     .drone-cam-header { flex-shrink: 0; background: rgba(245, 158, 11, 0.25); padding: 4px 8px; font-size: 0.65rem; font-weight: 800; color: var(--accent-drone); display: flex; justify-content: space-between; align-items: center; }
     .drone-video-wrapper { position: relative; width: 100%; flex: 1; background: #050811; overflow: hidden; }
     .drone-cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #050811; border: none; object-fit: cover; }
     .drone-hud-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: #FCD34D; text-shadow: 0 1px 3px #000; }
-
+  
     .drone-boca-rayita { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 12px; }
     .drone-boca-rayita .rayita { width: 12px; height: 2.5px; border-radius: 999px; background: #F59E0B; transition: transform 0.12s ease, background-color 0.12s ease; }
     .drone-cam-container.boca-activa .drone-boca-rayita .rayita, body.wilson-hablando-activo .drone-boca-rayita .rayita { width: 16px; height: 5px; background: #22D3EE; box-shadow: 0 0 8px #22D3EE; animation: bocaRayitaPulso 0.25s infinite alternate ease-in-out; }
     @keyframes bocaRayitaPulso { 0% { transform: scaleX(0.6) translateY(0px); } 50% { transform: scaleX(1.2) translateY(-1px); } 100% { transform: scaleX(0.85) translateY(1px); } }
-
+  
     .movil-cam-container { position: absolute; bottom: 20px; right: 20px; width: 300px; height: 210px; background-color: var(--bg-panel); border: 2px solid var(--accent-red); border-radius: 8px; z-index: 1100; overflow: hidden; display: flex; flex-direction: column; }
     .movil-cam-container.oculto { display: none !important; }
     .movil-cam-header { flex-shrink: 0; background: rgba(239, 68, 68, 0.2); padding: 5px 8px; font-size: 0.68rem; font-weight: 800; color: #F87171; display: flex; justify-content: space-between; align-items: center; }
@@ -185,13 +185,13 @@
 </head>
 <body>
   <div class="dashboard-alerta-marco" id="dashboard-alerta-marco" aria-hidden="true"></div>
-
+  
   <div id="sidebar">
     <div class="header-panel" id="header-panel-wilson">
       <div class="title-row">
         <div style="display:flex; align-items:center; gap:5px;">
           <h1>Sistema ER9</h1>
-          <span class="cloud-badge" id="estado-nube">V10.2 LIVE</span>
+          <span class="cloud-badge" id="estado-nube">V13 LIVE</span>
         </div>
         <div class="caja-consulta-wilson">
           <input type="text" id="input-consulta" placeholder="pregunte a wilson..." onkeydown="if(event.key==='Enter'){enviarConsultaTexto()}">
@@ -207,7 +207,7 @@
           </div>
         </div>
       </div>
-
+  
       <div id="wilson-burbuja-box">
         <div class="burbuja-top">
           <span class="burbuja-titulo" id="burbuja-titulo">
@@ -222,12 +222,12 @@
         <div class="burbuja-texto-vivo" id="burbuja-transcripcion">Esperando orden...</div>
         <div class="burbuja-comandos-lista" id="burbuja-comandos-contenido" style="display:none;"></div>
       </div>
-
+  
       <div id="seguimiento-banner">
         <span id="seguimiento-texto"><i class="fa-solid fa-location-crosshairs"></i> Siguiendo móvil</span>
         <button class="btn-stop-seg" onclick="detenerSeguimientoMovil(true)">dejar de seguir</button>
       </div>
-
+  
       <div id="alerta-banner">
         <div class="alerta-cuerpo">
           <div class="alerta-icono-campana"><i class="fa-solid fa-bell"></i></div>
@@ -235,7 +235,7 @@
         </div>
         <button class="btn-desactivar-alerta" onclick="silenciarAlertaActual()">desactivar</button>
       </div>
-
+  
       <div class="controles-superiores-row">
         <div class="fecha-filter-box">
           <label for="input-fecha-filtro"><i class="fa-regular fa-calendar-days"></i> dia:</label>
@@ -243,7 +243,7 @@
         </div>
         <button class="btn-toggle-dron-master" id="btn-master-dron" onclick="toggleConsolaDron()"><i class="fa-solid fa-helicopter"></i> dron</button>
       </div>
-
+  
       <div class="drone-command-panel" id="panel-comandos-dron">
         <div class="drone-command-title">
           <span><i class="fa-solid fa-helicopter"></i> comandos dron er9</span>
@@ -256,13 +256,13 @@
           <button class="btn-drone-cmd" onclick="ejecutarComandoGlobalDrone('retorno a base')"><i class="fa-solid fa-house-chimney"></i> rtb / aterrizar</button>
         </div>
       </div>
-
+  
       <div class="stats-bar">
         <div class="stat-item"><div class="stat-val" id="total-activos" style="color: var(--accent-cyan)">0</div><div class="stat-lbl">moviles</div></div>
         <div class="stat-item"><div class="stat-val" id="total-movimiento" style="color: var(--accent-green)">0</div><div class="stat-lbl">marcha</div></div>
         <div class="stat-item"><div class="stat-val" id="total-detenidos" style="color: var(--text-muted)">0</div><div class="stat-lbl">detenidos</div></div>
       </div>
-
+  
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
         <button class="btn-admin-flota" id="btn-admin-flota" onclick="togglePanelAdminFlota()" title="Edición restringida a administrador">
           <i class="fa-solid fa-lock" id="icono-candado-flota"></i>
@@ -270,7 +270,7 @@
         </button>
         <span style="font-size:0.6rem; color:var(--text-muted);" id="estado-rol-flota">modo auditor (lectura)</span>
       </div>
-
+  
       <div id="panel-editar-moviles-flota">
         <div class="admin-flota-head">
           <span><i class="fa-solid fa-sliders"></i> ficha moviles_flota</span>
@@ -279,28 +279,28 @@
             <button type="button" onclick="bloquearPanelAdminFlota(true)" style="background:transparent; border:none; color:#F87171; cursor:pointer; font-size:0.75rem;" title="Bloquear edición"><i class="fa-solid fa-lock"></i></button>
           </div>
         </div>
-
+  
         <div class="admin-flota-grid">
           <div class="admin-flota-field admin-flota-full">
             <label for="sel-flota-movil">seleccionar móvil</label>
             <select id="sel-flota-movil" onchange="cargarMovilEnFormulario(this.value)"></select>
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-id">id canónico</label>
             <input type="text" id="inp-flota-id" placeholder="ej: movil4 o 24848479">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-nombre">nombre</label>
             <input type="text" id="inp-flota-nombre" placeholder="Móvil 4 (José Catania)">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-tel">teléfono</label>
             <input type="text" id="inp-flota-tel" placeholder="3815550221">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-tipo">tipo vehículo</label>
             <select id="inp-flota-tipo">
@@ -308,38 +308,38 @@
               <option value="liviano">liviano</option>
             </select>
           </div>
-
+  
           <div class="admin-flota-field admin-flota-full">
             <label for="inp-flota-link">link de transmisión (principal)</label>
             <input type="text" id="inp-flota-link" placeholder="https://... o http://...">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-ip">ip privada (respaldo)</label>
             <input type="text" id="inp-flota-ip" placeholder="192.168.100.119:8080">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-geo">geocerca asignada</label>
             <input type="text" id="inp-flota-geo" placeholder="Syta Administracion">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-correo">correo</label>
             <input type="text" id="inp-flota-correo" placeholder="correo@ejemplo.com">
           </div>
-
+  
           <div class="admin-flota-field">
             <label for="inp-flota-dir">dirección</label>
             <input type="text" id="inp-flota-dir" placeholder="Dirección o referencia">
           </div>
-
+  
           <div class="admin-flota-field admin-flota-full">
             <label for="inp-flota-notas">notas</label>
             <input type="text" id="inp-flota-notas" placeholder="Observaciones del móvil">
           </div>
         </div>
-
+  
         <div class="admin-flota-acciones">
           <button type="button" class="btn-guardar-flota" onclick="guardarFichaMovilesFlota()">
             <i class="fa-solid fa-floppy-disk"></i> guardar en supabase
@@ -347,14 +347,14 @@
         </div>
       </div>
     </div>
-
+  
     <div id="lista-moviles">
       <div style="text-align: center; color: var(--text-muted); padding: 15px; font-size: 0.8rem;">
         <i class="fa-solid fa-satellite fa-spin"></i> conectando a Supabase Cloud...
       </div>
     </div>
   </div>
-
+  
   <div id="map">
     <div id="drone-cam-box" class="drone-cam-container oculto">
       <div class="drone-cam-header">
@@ -380,7 +380,7 @@
         </div>
       </div>
     </div>
-
+  
     <div id="movil-cam-box" class="movil-cam-container oculto">
       <div class="movil-cam-header">
         <span id="movil-cam-titulo"><i class="fa-solid fa-video"></i> camara en vivo</span>
@@ -395,7 +395,7 @@
         <a id="btn-abrir-stream-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn-abrir-stream-ext"><i class="fa-solid fa-up-right-from-square"></i> abrir enlace directo</a>
       </div>
     </div>
-
+  
     <div id="ruta-info-panel">
       <div class="ruta-info-header">
         <span id="ruta-titulo-movil">recorrido trazado</span>
@@ -404,23 +404,21 @@
       <div id="ruta-leyenda-dias" class="leyenda-dias"></div>
     </div>
   </div>
-
+  
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
-    const DRONE_STREAM_URL = "https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0";
-    const CLAVE_ADMIN_BUNKER = "ER9-2026";
-    const TABLA_VIVOS_PRINCIPAL = "moviles_vivo";
-    const TABLA_RADAR_SHEETS = "radar_sheets";
+    const DRONE_STREAM_URL = "";
+    const CLAVE_ADMIN_BUNKER = "ER9-2026"; // Cambiala por tu clave privada
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
+  
     function sanitizar(texto) {
       const div = document.createElement('div');
       div.textContent = texto;
       return div.innerHTML;
     }
-
+  
     function canonizarClaveFlota(texto) {
       return String(texto || "")
         .toLowerCase()
@@ -428,66 +426,24 @@
         .replace(/[\s\-_]/g, "")
         .trim();
     }
-
-    function parsearTimestampSeguro(valor) {
-      if (!valor) return 0;
-      if (typeof valor === "number" && !Number.isNaN(valor)) return valor;
-      const str = String(valor).trim();
-      const isoTry = Date.parse(str);
-      if (!Number.isNaN(isoTry)) return isoTry;
-
-      const matchLatam = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-      if (matchLatam) {
-        const d = parseInt(matchLatam[1], 10);
-        const m = parseInt(matchLatam[2], 10) - 1;
-        const y = parseInt(matchLatam[3], 10);
-        const hh = parseInt(matchLatam[4] || "0", 10);
-        const mm = parseInt(matchLatam[5] || "0", 10);
-        const ss = parseInt(matchLatam[6] || "0", 10);
-        const t = new Date(y, m, d, hh, mm, ss).getTime();
-        if (!Number.isNaN(t)) return t;
-      }
-      return 0;
-    }
-
-    function esRegistroMasReciente(nuevo, actual) {
-      if (!actual) return true;
-      const tNuevo = parsearTimestampSeguro(nuevo.ultimo_registro);
-      const tActual = parsearTimestampSeguro(actual.ultimo_registro);
-
-      if (tNuevo > 0 && tActual > 0) {
-        if (tNuevo !== tActual) return tNuevo > tActual;
-      } else if (tNuevo > 0 && tActual === 0) {
-        return true;
-      } else if (tNuevo === 0 && tActual > 0) {
-        return false;
-      }
-
-      const idNuevo = Number(nuevo._rowId ?? nuevo.id ?? 0);
-      const idActual = Number(actual._rowId ?? actual.id ?? 0);
-      if (!Number.isNaN(idNuevo) && !Number.isNaN(idActual) && idNuevo !== idActual) {
-        return idNuevo > idActual;
-      }
-      return true;
-    }
-
+  
     const USUARIO_DEMO = "Gustavo Fabián";
     const capaDia = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
     const capaNoche = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-modo-noche' });
     const capaSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] });
-
+  
     const map = L.map('map', { zoomControl: false, layers: [capaSatelite], preferCanvas: true }).setView([-26.80, -65.08], 11);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.layers({ "satelital": capaSatelite, "dia": capaDia, "noche": capaNoche }, null, { position: 'topright', collapsed: true }).addTo(map);
-
+  
     const sidebarEl = document.getElementById('sidebar');
     const listaMovilesEl = document.getElementById('lista-moviles');
     if (sidebarEl) { L.DomEvent.disableClickPropagation(sidebarEl); L.DomEvent.disableScrollPropagation(sidebarEl); }
     if (listaMovilesEl) { L.DomEvent.disableClickPropagation(listaMovilesEl); L.DomEvent.disableScrollPropagation(listaMovilesEl); }
-
+  
     [250, 800].forEach(ms => setTimeout(() => map.invalidateSize(), ms));
     window.addEventListener('resize', () => map.invalidateSize());
-
+  
     const marcadores = {};
     let flotaTabMap = {}, ultimosVivosRaw = [];
     let flotaActual = [], alertasActuales = [], geocercasActuales = [];
@@ -495,10 +451,10 @@
     let movilEnfocadoId = null, movilSeguimientoId = null, capaRutaActual = null, movilRutaActiva = null;
     let idAlertaActiva = null, escuchandoAhora = false, ordenEjecutadaEnTurno = false, wilsonHablando = false;
     let droneAnimFrame = null, droneAngulo = 0, reconocimientoVoz = null;
-    let audioCtxWilson = null, adminFlotaDesbloqueado = false, timerRefrescoRespaldo = null;
+    let audioCtxWilson = null, adminFlotaDesbloqueado = false;
     let _timerSilencioVoz = null, _timerTopeVoz = null, _ultimoTextoVoz = "";
     window.locucionActual = null;
-
+  
     function actualizarEstadoConexionNube(texto, tipo = "ok") {
       const badge = document.getElementById('estado-nube');
       if (!badge) return;
@@ -517,11 +473,11 @@
         badge.style.color = "#10B981";
       }
     }
-
+  
     function setMarcoAlertaDashboard(activa) {
       document.body.classList.toggle('alerta-marco-activa', Boolean(activa));
     }
-
+  
     function setEstadoNeonWilson(activo) {
       wilsonHablando = Boolean(activo);
       document.body.classList.toggle('wilson-hablando-activo', wilsonHablando);
@@ -530,27 +486,27 @@
       document.getElementById('header-panel-wilson')?.classList.toggle('wilson-hablando-panel', wilsonHablando);
       document.getElementById('drone-cam-box')?.classList.toggle('boca-activa', wilsonHablando);
     }
-
+  
     function actualizarEstadoVisualAdminFlota() {
       const panel = document.getElementById("panel-editar-moviles-flota");
       const btn = document.getElementById("btn-admin-flota");
       const icono = document.getElementById("icono-candado-flota");
       const texto = document.getElementById("texto-candado-flota");
       const rolTxt = document.getElementById("estado-rol-flota");
-
+  
       if (panel) panel.classList.toggle("visible", adminFlotaDesbloqueado);
       if (btn) btn.classList.toggle("desbloqueado", adminFlotaDesbloqueado);
       if (icono) icono.className = adminFlotaDesbloqueado ? "fa-solid fa-lock-open" : "fa-solid fa-lock";
       if (texto) texto.innerText = adminFlotaDesbloqueado ? "admin activo" : "editar ficha";
       if (rolTxt) rolTxt.innerText = adminFlotaDesbloqueado ? "edición habilitada" : "modo auditor (lectura)";
     }
-
+  
     function bloquearPanelAdminFlota(conVoz = false) {
       adminFlotaDesbloqueado = false;
       actualizarEstadoVisualAdminFlota();
       if (conVoz) hablarWilson("Panel de edición bloqueado. Solo lectura activa, socio.");
     }
-
+  
     function togglePanelAdminFlota() {
       if (adminFlotaDesbloqueado) {
         bloquearPanelAdminFlota(true);
@@ -566,16 +522,15 @@
       poblarSelectorFlotaAdmin(movilEnfocadoId || "");
       hablarWilson("Modo administrador habilitado. Ya podés editar los datos del móvil, socio.");
     }
-
+  
     function poblarSelectorFlotaAdmin(idSeleccionado = "") {
       const sel = document.getElementById("sel-flota-movil");
       if (!sel) return;
-
+  
       const vistos = new Map();
       Object.values(flotaTabMap).forEach(fila => {
-        const k = fila?.id_canonico || fila?.id_movil;
-        if (fila && k && !vistos.has(k)) {
-          vistos.set(k, Object.assign({ id_canonico: k }, fila));
+        if (fila && fila.id_canonico && !vistos.has(fila.id_canonico)) {
+          vistos.set(fila.id_canonico, fila);
         }
       });
       flotaActual.forEach(m => {
@@ -594,28 +549,28 @@
           });
         }
       });
-
+  
       const lista = Array.from(vistos.values());
       sel.innerHTML = lista.map(item =>
         '<option value="' + sanitizar(item.id_canonico) + '">' +
         sanitizar(item.nombre || item.id_canonico) + ' (' + sanitizar(item.id_canonico) + ')' +
         '</option>'
       ).join("");
-
+  
       const targetId = idSeleccionado || (lista[0] ? lista[0].id_canonico : "");
       if (targetId) {
         sel.value = targetId;
         cargarMovilEnFormulario(targetId);
       }
     }
-
+  
     function cargarMovilEnFormulario(idCanon) {
       const clave = canonizarClaveFlota(idCanon);
       const filaTab = flotaTabMap[clave];
       const movActual = flotaActual.find(m => m.id === idCanon || canonizarClaveFlota(m.id) === clave);
       const src = filaTab || movActual || {};
-
-      document.getElementById("inp-flota-id").value = src.id_canonico || src.id_movil || src.id || idCanon || "";
+  
+      document.getElementById("inp-flota-id").value = src.id_canonico || src.id || idCanon || "";
       document.getElementById("inp-flota-nombre").value = src.nombre || "";
       document.getElementById("inp-flota-tel").value = src.telefono || "";
       document.getElementById("inp-flota-tipo").value = (src.tipo_vehiculo === "liviano") ? "liviano" : "camion";
@@ -626,7 +581,7 @@
       document.getElementById("inp-flota-dir").value = src.direccion || "";
       document.getElementById("inp-flota-notas").value = src.notas || "";
     }
-
+  
     function prepararNuevoMovilFlota() {
       if (!adminFlotaDesbloqueado) return;
       document.getElementById("inp-flota-id").value = "";
@@ -641,22 +596,22 @@
       document.getElementById("inp-flota-notas").value = "";
       document.getElementById("inp-flota-id").focus();
     }
-
+  
     async function guardarFichaMovilesFlota() {
       if (!adminFlotaDesbloqueado) {
         hablarWilson("Tenés que activar el modo administrador primero, socio.");
         return;
       }
-
+  
       const idRaw = document.getElementById("inp-flota-id").value.trim();
       const nombre = document.getElementById("inp-flota-nombre").value.trim();
       const idCanon = canonizarClaveFlota(idRaw || nombre);
-
+  
       if (!idCanon || !nombre) {
         hablarWilson("Completá al menos el ID y el nombre del móvil antes de guardar, socio.");
         return;
       }
-
+  
       const registro = {
         id_canonico: idCanon,
         id_movil_raw: idRaw || idCanon,
@@ -671,29 +626,29 @@
         notas: document.getElementById("inp-flota-notas").value.trim(),
         actualizado_en: new Date().toISOString()
       };
-
+  
       const { error } = await sb
         .from("moviles_flota")
         .upsert(registro, { onConflict: "id_canonico" });
-
+  
       if (error) {
         actualizarEstadoConexionNube("ERROR GUARDAR", "error");
         hablarWilson("No pude guardar en moviles_flota. Revisá los permisos o RLS de escritura en Supabase, socio.");
         return;
       }
-
+  
       flotaTabMap[canonizarClaveFlota(registro.id_canonico)] = registro;
       flotaTabMap[canonizarClaveFlota(registro.id_movil_raw)] = registro;
       flotaTabMap[canonizarClaveFlota(registro.nombre)] = registro;
-
+  
       if (ultimosVivosRaw.length > 0) {
         renderizarFlota(ultimosVivosRaw);
       }
       poblarSelectorFlotaAdmin(registro.id_canonico);
-      actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+      actualizarEstadoConexionNube("V13 LIVE ●", "ok");
       hablarWilson("Ficha de " + registro.nombre + " guardada en Supabase, socio.");
     }
-
+  
     const LISTA_COMANDOS_VOZ = [
       { cat: "1. flota y reporte", ej: "\"resumen\" / \"reporte\" / \"ver todos\" / \"toda la flota\"" },
       { cat: "2. novedades y alertas", ej: "\"novedades\" / \"alertas\" / \"resumen de alertas\"" },
@@ -701,19 +656,19 @@
       { cat: "4. seguir sin dron", ej: "\"seguir movil 5\" / \"seguid al movil 4\" / \"dejar de seguir\"" },
       { cat: "5. telemetria y ficha", ej: "\"combustible movil 5\" / \"bateria movil 4\" / \"kilometros hoy\" / \"ficha movil 4\" / \"telefono movil 4\"" },
       { cat: "6. rutas y limpieza", ej: "\"ruta movil 4\" / \"recorrido movil 5\" / \"ruta movil 4 ayer\" / \"limpiar mapa\"" },
-      { cat: "7. geocercas / zonas", ej: "\"mostrar geocercas\" / \"ver zonas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
+      { cat: "7. geocercas", ej: "\"mostrar geocercas\" / \"editar geocerca 1 a 500 metros\" / \"limpiar geocerca\"" },
       { cat: "8. camaras y calle", ej: "\"camara movil 4\" / \"cerrar camara\" / \"vista de calle movil 4\"" },
       { cat: "9. dron er9", ej: "\"despegar dron\" / \"dron movil 5\" / \"ruta perimetral\" / \"aterrizar dron\" / \"rtb\"" },
       { cat: "10. contacto y ayuda", ej: "\"mandar whatsapp movil 4\" / \"lista de comandos\" / \"cerrar burbuja\"" }
     ];
-
+  
     const COMANDOS_ALIAS = {
       cerrarBurbuja: ["cerrar comando", "ocultar comando", "cerrar burbuja", "ocultar burbuja", "cerrar ayuda", "chau burbuja"],
       listarComandos: ["lista de comando", "lista comando", "comandos de voz", "que comandos", "ayuda wilson", "comandos disponibles", "mostrar comandos", "ver comandos"],
       dejarSeguir: ["dejar de seguir", "parar seguimiento", "frenar seguimiento", "no seguir", "cancelar seguimiento", "soltar movil", "soltar unidad"],
-      limpiarGeocerca: ["limpiar geocerca", "ocultar geocerca", "quitar geocerca", "borrar geocerca", "sacar geocerca", "limpiar zonas", "ocultar zonas", "borrar zonas"],
-      editarGeocerca: ["editar geocerca", "modificar geocerca", "cambiar geocerca", "ajustar geocerca", "radio geocerca", "poner geocerca", "editar zona", "cambiar zona", "ajustar zona"],
-      verGeocerca: ["mostrar geocerca", "geocerca", "geocercas", "ver geocercas", "ver zonas", "mostrar zonas", "zona", "zonas", "zonas operativas", "predios", "predio"],
+      limpiarGeocerca: ["limpiar geocerca", "ocultar geocerca", "quitar geocerca", "borrar geocerca", "sacar geocerca", "limpiar zonas"],
+      editarGeocerca: ["editar geocerca", "modificar geocerca", "cambiar geocerca", "ajustar geocerca", "radio geocerca", "poner geocerca"],
+      verGeocerca: ["mostrar geocerca", "geocerca", "geocercas", "ver geocercas", "ver zonas", "zonas operativas", "predios"],
       aterrizarDron: ["aterrizar", "cerrar dron", "rtb", "retorno a base", "volver a base", "bajar dron", "apagar dron", "ocultar dron"],
       desplegarDron: ["dron", "drone", "despegar", "orbitar", "perimetro", "perimetral", "vigilar con dron", "camara del dron", "video del dron"],
       cerrarCamara: ["cerrar camara", "cerrar video", "apagar camara", "ocultar camara", "cortar camara", "cerrar vivo"],
@@ -732,11 +687,11 @@
       whatsapp: ["whatsapp", "mensaje", "mandar wsp", "enviar ubicacion", "compartir ubicacion", "pasar ubicacion"],
       calle: ["calle", "street", "street view", "panorama", "vista de calle", "esquina"]
     };
-
+  
     function tieneAlgunComando(tLow, listaClaves) {
       return listaClaves.some(k => tLow.includes(k));
     }
-
+  
     function abrirBurbujaTranscripcion(texto, mostrarComandos = false) {
       const box = document.getElementById('wilson-burbuja-box');
       const live = document.getElementById('burbuja-transcripcion');
@@ -748,19 +703,19 @@
         cmdBox.style.display = 'flex';
       }
     }
-
+  
     function mostrarListaComandosWilson(conVoz = true) {
       abrirBurbujaTranscripcion(undefined, true);
       if (conVoz) hablarWilson("Te muestro la lista completa de comandos disponibles en la burbuja, socio.");
     }
-
+  
     function cerrarBurbujaWilson() {
       const box = document.getElementById('wilson-burbuja-box');
       const cmdBox = document.getElementById('burbuja-comandos-contenido');
       if (cmdBox) cmdBox.style.display = 'none';
       if (box) box.classList.remove('visible');
     }
-
+  
     function activarSeguimientoMovil(m) {
       if (!m) return;
       movilSeguimientoId = m.id;
@@ -777,7 +732,7 @@
       }
       hablarWilson("Siguiendo al " + m.nombre + " en el mapa sin desplegar el dron, socio.");
     }
-
+  
     function detenerSeguimientoMovil(conVoz = true) {
       movilSeguimientoId = null;
       const banner = document.getElementById('seguimiento-banner');
@@ -785,21 +740,10 @@
       document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('siguiendo'));
       if (conVoz) hablarWilson("Seguimiento de móvil detenido, socio.");
     }
-
+  
     document.getElementById('input-fecha-filtro').value = new Date().toLocaleDateString('en-CA');
     function alCambiarFechaFiltro() { if (movilRutaActiva) cargarRutaMovil(movilRutaActiva.id, movilRutaActiva.nombre); }
-
-    function normalizarUrlEmbedDron(urlCruda) {
-      const raw = String(urlCruda || "").trim();
-      if (!raw) return "";
-      const watchMatch = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-      if (watchMatch && watchMatch[1]) {
-        const idVid = watchMatch[1];
-        return `https://www.youtube.com/embed/${idVid}?autoplay=1&mute=1&loop=1&playlist=${idVid}&playsinline=1&controls=0&modestbranding=1&rel=0`;
-      }
-      return raw;
-    }
-
+  
     function dibujarSimuladorDron() {
       const canvas = document.getElementById('drone-sim-canvas');
       if (!canvas || document.getElementById('drone-cam-box')?.classList.contains('oculto')) {
@@ -808,59 +752,59 @@
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-
+  
       droneAngulo = (droneAngulo + 0.04) % (Math.PI * 2);
       const w = canvas.width, h = canvas.height;
       const cx = w / 2 + Math.cos(droneAngulo) * 28;
       const cy = h / 2 + Math.sin(droneAngulo) * 18;
-
+  
       ctx.fillStyle = '#07111e';
       ctx.fillRect(0, 0, w, h);
-
+  
       ctx.strokeStyle = 'rgba(6, 182, 212, 0.16)';
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
       for (let y = 0; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-
+  
       ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
       ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
-
+  
       ctx.strokeStyle = '#F59E0B';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(cx - 10, cy); ctx.lineTo(cx + 10, cy);
       ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 10);
       ctx.stroke();
-
+  
       ctx.fillStyle = '#10B981';
       ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
-
+  
       const altTxt = document.getElementById('drone-hud-alt');
       const rumboTxt = document.getElementById('drone-hud-rumbo');
       if (altTxt) altTxt.innerText = 'ALT ' + (78 + Math.round(Math.sin(droneAngulo * 2) * 12)) + 'm';
       if (rumboTxt) rumboTxt.innerText = 'HDG ' + String(Math.round((droneAngulo * 180) / Math.PI) % 360).padStart(3, '0') + '°';
-
+  
       droneAnimFrame = requestAnimationFrame(dibujarSimuladorDron);
     }
-
+  
     function abrirConsolaDron(modo = "PATRULLA AÉREA", objetivo = "ZONA OPERATIVA ER9") {
       document.getElementById('panel-comandos-dron')?.classList.add('visible');
       document.getElementById('btn-master-dron')?.classList.add('activo');
-
+  
       const box = document.getElementById('drone-cam-box');
       const iframe = document.getElementById('drone-cam-iframe');
       const canvas = document.getElementById('drone-sim-canvas');
       const titulo = document.getElementById('drone-cam-titulo');
       const hudModo = document.getElementById('drone-hud-modo');
       const hudObj = document.getElementById('drone-hud-objetivo');
-
+  
       if (titulo) titulo.innerHTML = '<i class="fa-solid fa-video"></i> vivo - dron er9 (' + sanitizar(modo) + ')';
       if (hudModo) hudModo.innerText = modo;
       if (hudObj) hudObj.innerText = objetivo;
       if (box) box.classList.remove('oculto');
-
-      const feed = normalizarUrlEmbedDron(DRONE_STREAM_URL);
+  
+      const feed = String(DRONE_STREAM_URL || "").trim();
       if (feed) {
         if (canvas) canvas.style.display = 'none';
         if (iframe) {
@@ -874,7 +818,7 @@
         if (!droneAnimFrame) droneAnimFrame = requestAnimationFrame(dibujarSimuladorDron);
       }
     }
-
+  
     function cerrarConsolaDron() {
       document.getElementById('panel-comandos-dron')?.classList.remove('visible');
       document.getElementById('btn-master-dron')?.classList.remove('activo');
@@ -884,12 +828,12 @@
       if (box) box.classList.add('oculto');
       if (droneAnimFrame) { cancelAnimationFrame(droneAnimFrame); droneAnimFrame = null; }
     }
-
+  
     function toggleConsolaDron() {
       const p = document.getElementById('panel-comandos-dron');
       (p && p.classList.contains('visible')) ? cerrarConsolaDron() : abrirConsolaDron("PATRULLA AÉREA", "ZONA OPERATIVA ER9");
     }
-
+  
     function normalizarUrlCamara(destino) {
       let raw = String(destino || "").trim();
       if (!raw) return "";
@@ -906,7 +850,7 @@
         return raw.endsWith("/video") ? raw : (raw.replace(/\/+$/, "") + "/video");
       }
     }
-
+  
     function abrirCamaraMovil(nombre, destino) {
       const urlVideo = String(destino || "").trim();
       if (
@@ -918,7 +862,7 @@
         hablarWilson("El móvil " + nombre + " no tiene cámara directa configurada, socio.");
         return;
       }
-
+  
       const urlFinal = normalizarUrlCamara(urlVideo);
       const cajaCam = document.getElementById('movil-cam-box');
       const imgVideo = document.getElementById('movil-cam-video');
@@ -926,11 +870,11 @@
       const fallbackBox = document.getElementById('movil-cam-fallback');
       const linkExt = document.getElementById('btn-abrir-stream-ext');
       const titulo = document.getElementById('movil-cam-titulo');
-
+  
       titulo.innerHTML = '<i class="fa-solid fa-video"></i> vivo: ' + sanitizar(nombre);
       linkExt.href = urlFinal;
       fallbackBox.style.display = 'none';
-
+  
       const esHttpEnHttps = (window.location.protocol === "https:" && /^http:\/\//i.test(urlFinal));
       if (esHttpEnHttps) {
         imgVideo.style.display = 'none';
@@ -945,7 +889,7 @@
         hablarWilson("La cámara del " + nombre + " está en HTTP, socio. Tocá abrir en pestaña.");
         return;
       }
-
+  
       iframeVideo.style.display = 'none';
       iframeVideo.src = "";
       imgVideo.style.display = 'block';
@@ -957,11 +901,11 @@
         fallbackBox.style.display = 'flex';
       };
       imgVideo.src = urlFinal;
-
+  
       cajaCam.classList.remove('oculto');
       hablarWilson("Abriendo cámara del " + nombre + ", socio.");
     }
-
+  
     function cerrarCamaraMovil() {
       const cajaCam = document.getElementById('movil-cam-box');
       const imgVideo = document.getElementById('movil-cam-video');
@@ -973,7 +917,7 @@
       cajaCam.classList.add('oculto');
       hablarWilson("Cámara cerrada, socio.");
     }
-
+  
     function reproducirBeepWilson(tipo = "inicio") {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -982,11 +926,11 @@
         if (audioCtxWilson.state === "suspended") {
           audioCtxWilson.resume();
         }
-
+  
         const osc = audioCtxWilson.createOscillator();
         const gain = audioCtxWilson.createGain();
         osc.type = "sine";
-
+  
         const ahora = audioCtxWilson.currentTime;
         if (tipo === "inicio") {
           osc.frequency.setValueAtTime(660, ahora);
@@ -995,42 +939,42 @@
           osc.frequency.setValueAtTime(880, ahora);
           osc.frequency.exponentialRampToValueAtTime(440, ahora + 0.13);
         }
-
+  
         gain.gain.setValueAtTime(0.08, ahora);
         gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.14);
-
+  
         osc.connect(gain);
         gain.connect(audioCtxWilson.destination);
         osc.start(ahora);
         osc.stop(ahora + 0.15);
       } catch (e) {}
     }
-
+  
     let audioDesbloqueado = false, vozArgentinaElegida = null, _sesionHablaWilson = 0;
-
+  
     function esVozEspana(voz) {
       if (!voz) return false;
       const lang = String(voz.lang || "").toLowerCase().replace('_', '-');
       const nombre = String(voz.name || "").toLowerCase();
       return lang === 'es-es' || lang.startsWith('es-es') || nombre.includes('spain') || nombre.includes('españa') || nombre.includes('castellano');
     }
-
+  
     function seleccionarMejorVozArgentina(lista) {
       if (!Array.isArray(lista) || lista.length === 0) return null;
       const sinEspana = lista.filter(v => !esVozEspana(v));
       const pool = sinEspana.length > 0 ? sinEspana : lista;
       const esVozMujer = (v) => /elena|sabina|paulina|monica|laura|helena|sofia|valentina|camila|female|mujer|woman/i.test(String(v.name || ""));
       const esVozVaron = (v) => /tomas|tomás|pablo|raul|raúl|alvaro|álvaro|jorge|carlos|diego|mateo|male|hombre|varon|varón/i.test(String(v.name || ""));
-
+  
       const arVarones = pool.filter(v => {
         const l = String(v.lang || "").toLowerCase().replace('_', '-');
         return (l === 'es-ar' || l.startsWith('es-ar')) && !esVozMujer(v);
       });
       if (arVarones.length > 0) return arVarones.find(v => esVozVaron(v)) || arVarones[0];
-
+  
       const esAr = pool.filter(v => String(v.lang || "").toLowerCase().replace('_', '-').startsWith('es-ar'));
       if (esAr.length > 0) return esAr[0];
-
+  
       const latinoNoEs = pool.filter(v => {
         const l = String(v.lang || "").toLowerCase().replace('_', '-');
         return l.startsWith('es') && !esVozEspana(v);
@@ -1038,7 +982,7 @@
       if (latinoNoEs.length > 0) return latinoNoEs.find(v => esVozVaron(v) && !esVozMujer(v)) || latinoNoEs[0];
       return null;
     }
-
+  
     function cargarVocesDisponibles() {
       if ('speechSynthesis' in window) {
         const lista = window.speechSynthesis.getVoices();
@@ -1049,14 +993,14 @@
       cargarVocesDisponibles();
       window.speechSynthesis.onvoiceschanged = cargarVocesDisponibles;
     }
-
+  
     document.addEventListener('pointerdown', () => {
       audioDesbloqueado = true;
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.resume(); } catch (e) {}
       }
     }, { passive: true });
-
+  
     function trocearRelatoWilson(texto) {
       const limpio = String(texto || "").trim();
       if (limpio.length <= 180) return [limpio];
@@ -1070,21 +1014,21 @@
       }
       return chunks.length > 0 ? chunks : [limpio];
     }
-
+  
     function hablarWilson(textoOriginal, esAlertaEstado = false) {
       const textoLimpio = String(textoOriginal || "").replace(/[{}"'\n\r\[\]]/g, " ").trim();
       if (!textoLimpio) return;
-
+  
       if (!('speechSynthesis' in window)) {
         setEstadoNeonWilson(true);
         setTimeout(() => setEstadoNeonWilson(false), 1200);
         return;
       }
       if (esAlertaEstado && window.speechSynthesis.speaking) return;
-
+  
       _sesionHablaWilson += 1;
       const miSesion = _sesionHablaWilson;
-
+  
       if (!vozArgentinaElegida) cargarVocesDisponibles();
       try {
         if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -1092,59 +1036,59 @@
           window.speechSynthesis.cancel();
         }
       } catch (e) {}
-
+  
       const fragmentos = trocearRelatoWilson(textoLimpio);
       setEstadoNeonWilson(true);
-
+  
       fragmentos.forEach((frag, idx) => {
         const utter = new SpeechSynthesisUtterance(frag);
         utter.lang = (vozArgentinaElegida && !esVozEspana(vozArgentinaElegida)) ? vozArgentinaElegida.lang : 'es-AR';
         utter.rate = 1.12;
         utter.pitch = 0.96;
         if (vozArgentinaElegida && !esVozEspana(vozArgentinaElegida)) utter.voice = vozArgentinaElegida;
-
+  
         if (idx === fragmentos.length - 1) {
           utter.onend = () => { if (miSesion === _sesionHablaWilson) setEstadoNeonWilson(false); };
         }
         utter.onerror = () => { if (miSesion === _sesionHablaWilson) setEstadoNeonWilson(false); };
-
+  
         window.locucionActual = utter;
         window.speechSynthesis.speak(utter);
       });
     }
-
+  
     function _limpiarTimersVoz() {
       if (_timerSilencioVoz) { clearTimeout(_timerSilencioVoz); _timerSilencioVoz = null; }
       if (_timerTopeVoz) { clearTimeout(_timerTopeVoz); _timerTopeVoz = null; }
     }
-
+  
     function _ejecutarVozYa(rec, textoForzado) {
       const frase = String(textoForzado || _ultimoTextoVoz || "").trim();
       if (!frase || ordenEjecutadaEnTurno) return;
       ordenEjecutadaEnTurno = true;
       _limpiarTimersVoz();
-
+  
       const input = document.getElementById('input-consulta');
       if (input) input.value = frase;
       abrirBurbujaTranscripcion(frase, false);
-
+  
       try { if (rec) rec.stop(); } catch (e) {}
       enviarConsultaTexto();
     }
-
+  
     function inicializarReconocimientoVoz() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         abrirBurbujaTranscripcion("Este navegador no soporta reconocimiento de voz.", false);
         return null;
       }
-
+  
       const rec = new SpeechRecognition();
       rec.lang = 'es-AR';
       rec.continuous = false;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
-
+  
       rec.onstart = () => {
         escuchandoAhora = true;
         ordenEjecutadaEnTurno = false;
@@ -1155,7 +1099,7 @@
         const input = document.getElementById('input-consulta');
         if (input) { input.value = ''; input.placeholder = "hablá ahora, socio..."; }
         abrirBurbujaTranscripcion("Escuchando... hablá ahora, socio.", false);
-
+  
         _timerTopeVoz = setTimeout(() => {
           if (escuchandoAhora && !ordenEjecutadaEnTurno) {
             if (_ultimoTextoVoz.trim().length > 1) {
@@ -1166,12 +1110,12 @@
           }
         }, 4000);
       };
-
+  
       rec.onresult = (event) => {
         if (ordenEjecutadaEnTurno) return;
         let parcial = "";
         let finalTexto = "";
-
+  
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
           const t = String(res[0]?.transcript || "").trim();
@@ -1179,7 +1123,7 @@
           if (res.isFinal) finalTexto += (finalTexto ? " " : "") + t;
           else parcial += (parcial ? " " : "") + t;
         }
-
+  
         const visible = (finalTexto || parcial).trim();
         if (visible) {
           _ultimoTextoVoz = visible;
@@ -1187,12 +1131,12 @@
           if (input) input.value = visible;
           abrirBurbujaTranscripcion(visible + (finalTexto ? "" : " ..."), false);
         }
-
+  
         if (finalTexto.trim()) {
           _ejecutarVozYa(rec, finalTexto);
           return;
         }
-
+  
         if (parcial.trim().length > 1) {
           if (_timerSilencioVoz) clearTimeout(_timerSilencioVoz);
           _timerSilencioVoz = setTimeout(() => {
@@ -1202,7 +1146,7 @@
           }, 750);
         }
       };
-
+  
       rec.onerror = (event) => {
         _limpiarTimersVoz();
         escuchandoAhora = false;
@@ -1219,7 +1163,7 @@
         abrirBurbujaTranscripcion(msg, false);
         hablarWilson(msg);
       };
-
+  
       rec.onend = () => {
         _limpiarTimersVoz();
         escuchandoAhora = false;
@@ -1227,16 +1171,16 @@
         document.getElementById('btn-mic-wilson')?.classList.remove('escuchando');
         const input = document.getElementById('input-consulta');
         if (input) input.placeholder = "pregunte a wilson...";
-
+  
         const textoFinal = (_ultimoTextoVoz || (input ? input.value : "")).trim();
         if (!ordenEjecutadaEnTurno && textoFinal.length > 1) {
           _ejecutarVozYa(rec, textoFinal);
         }
       };
-
+  
       return rec;
     }
-
+  
     function toggleMicrofonoWilson() {
       audioDesbloqueado = true;
       try {
@@ -1245,13 +1189,13 @@
           setEstadoNeonWilson(false);
         }
       } catch (e) {}
-
+  
       if (!reconocimientoVoz) reconocimientoVoz = inicializarReconocimientoVoz();
       if (!reconocimientoVoz) {
         hablarWilson("Este navegador no soporta micrófono, socio.");
         return;
       }
-
+  
       if (escuchandoAhora) {
         const input = document.getElementById('input-consulta');
         const textoActual = (_ultimoTextoVoz || (input ? input.value : "")).trim();
@@ -1263,7 +1207,7 @@
         }
         return;
       }
-
+  
       try {
         reconocimientoVoz.start();
       } catch (e) {
@@ -1273,11 +1217,11 @@
         } catch (err) {}
       }
     }
-
+  
     function coordenadaValidaRegional(lat, lng) {
       return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0 && lat <= -22 && lat >= -32 && lng <= -60 && lng >= -70;
     }
-
+  
     function distanciaMetrosFront(lat1, lon1, lat2, lon2) {
       const R = 6371e3, rad = Math.PI / 180;
       const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
@@ -1286,7 +1230,7 @@
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
-
+  
     async function cargarTablaFlotaSupabase() {
       const { data, error } = await sb.from('moviles_flota').select('*');
       if (error) {
@@ -1297,7 +1241,6 @@
       (data || []).forEach(fila => {
         if (fila.id_canonico) flotaTabMap[canonizarClaveFlota(fila.id_canonico)] = fila;
         if (fila.id_movil_raw) flotaTabMap[canonizarClaveFlota(fila.id_movil_raw)] = fila;
-        if (fila.id_movil) flotaTabMap[canonizarClaveFlota(fila.id_movil)] = fila;
         if (fila.nombre) flotaTabMap[canonizarClaveFlota(fila.nombre)] = fila;
       });
       if (adminFlotaDesbloqueado) {
@@ -1305,7 +1248,7 @@
       }
       return true;
     }
-
+  
     function buscarFichaEnFlotaTab(idMovil, nombreMovil) {
       const claves = [
         canonizarClaveFlota(idMovil),
@@ -1316,106 +1259,35 @@
       }
       return {};
     }
-
-    function normalizarFilaVivo(r) {
-      return {
-        _rowId: r.id,
-        id_canonico: r.id_canonico || r.id_movil || "",
-        nombre: r.nombre || r.id_canonico || r.id_movil || "",
-        lat: r.lat ?? r.latitud,
-        lng: r.lng ?? r.longitud,
-        velocidad_kmh: r.velocidad_kmh ?? r.velocidad ?? 0,
-        estado: r.estado || 'Detenido',
-        bateria: r.bateria || '100%',
-        cargando: r.cargando,
-        combustible: r.combustible,
-        km_dia: r.km_dia,
-        km_mes: r.km_mes,
-        ultimo_registro: r.fecha_hora || r.ultimo_registro || r.creado_en || "",
-        link_trasmision: r.link_trasmision,
-        ip_camara: r.ip_camara,
-        ip: r.ip,
-        telefono: r.telefono,
-        correo: r.correo,
-        direccion: r.direccion,
-        notas: r.notas,
-        tipo_vehiculo: r.tipo_vehiculo,
-        geocerca_asignada: r.geocerca_asignada,
-        zona_actual: r.zona_actual
-      };
-    }
-
-    function consolidarUltimosPorClave(filas) {
-      const mapa = new Map();
-      (filas || []).forEach(raw => {
-        const v = normalizarFilaVivo(raw);
-        const idRaw = String(v.id_canonico || "").trim();
-        if (!idRaw) return;
-        const clave = canonizarClaveFlota(idRaw);
-        const prev = mapa.get(clave);
-        if (esRegistroMasReciente(v, prev)) {
-          mapa.set(clave, v);
-        }
-      });
-      return Array.from(mapa.values()).sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || "")));
-    }
-
-    async function consultarUltimosVivosPrincipal() {
-      const respSheets = await sb
-        .from(TABLA_RADAR_SHEETS)
-        .select('*')
-        .order('id', { ascending: false })
-        .limit(500);
-
-      const respVivo = await sb
-        .from(TABLA_VIVOS_PRINCIPAL)
-        .select('*')
-        .order('id', { ascending: false })
-        .limit(300);
-
-      const combinadas = [
-        ...(Array.isArray(respSheets.data) ? respSheets.data : []),
-        ...(Array.isArray(respVivo.data) ? respVivo.data : [])
-      ];
-
-      if (combinadas.length > 0) {
-        return { data: consolidarUltimosPorClave(combinadas), error: null };
-      }
-
-      return {
-        data: [],
-        error: respSheets.error || respVivo.error || null
-      };
-    }
-
+  
     async function refrescarMovilesVivoSupabase() {
       try {
         const [{ data: vivos, error }] = await Promise.all([
-          consultarUltimosVivosPrincipal(),
+          sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
           cargarTablaFlotaSupabase()
         ]);
-
+  
         if (error) {
-          console.error("Error leyendo telemetría en Supabase:", error.message);
+          console.error("Error leyendo moviles_vivo en Supabase:", error.message);
           actualizarEstadoConexionNube("ERROR VIVOS", "error");
           return;
         }
         ultimosVivosRaw = vivos || [];
-        actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+        actualizarEstadoConexionNube("V13 LIVE ●", "ok");
         renderizarFlota(ultimosVivosRaw);
       } catch (err) {
         console.error("Fallo de red en refrescarMovilesVivoSupabase:", err);
         actualizarEstadoConexionNube("SIN RED", "error");
       }
     }
-
+  
     async function refrescarAlertasPendientesSupabase() {
       try {
         const { data: alertas, error } = await sb
           .from('historico_alertas')
           .select('*')
           .eq('estado', 'PENDIENTE');
-
+  
         if (error) {
           console.error("Error leyendo historico_alertas en Supabase:", error.message);
           actualizarEstadoConexionNube("ERROR ALERTAS", "warn");
@@ -1427,7 +1299,7 @@
         console.error("Fallo de red en refrescarAlertasPendientesSupabase:", err);
       }
     }
-
+  
     async function cargarDatosInicialesSupabase() {
       actualizarEstadoConexionNube("CARGANDO...", "warn");
       try {
@@ -1436,20 +1308,20 @@
           { data: geos, error: errGeos },
           { data: alertas, error: errAlertas }
         ] = await Promise.all([
-          consultarUltimosVivosPrincipal(),
+          sb.from('moviles_vivo').select('*').order('nombre', { ascending: true }),
           sb.from('geocercas').select('*').order('id', { ascending: true }),
           sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE'),
           cargarTablaFlotaSupabase()
         ]);
-
+  
         const errores = [errVivos, errGeos, errAlertas].filter(Boolean);
         if (errores.length > 0) {
           console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
           actualizarEstadoConexionNube("SYNC PARCIAL", "error");
         } else {
-          actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+          actualizarEstadoConexionNube("V13 LIVE ●", "ok");
         }
-
+  
         if (geos) geocercasActuales = geos;
         if (alertas) {
           alertasActuales = alertas;
@@ -1469,14 +1341,11 @@
           '<div style="text-align:center; color:#FCA5A5; padding:15px; font-size:0.78rem;">Error de conexión con Supabase Cloud.</div>';
       }
     }
-
+  
     function suscribirRealtimeSupabase() {
       try {
-        sb.channel('bunker-er9-v10-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_VIVOS_PRINCIPAL }, async () => {
-            await refrescarMovilesVivoSupabase();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_RADAR_SHEETS }, async () => {
+        sb.channel('bunker-er9-v13-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
             await refrescarMovilesVivoSupabase();
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_flota' }, async () => {
@@ -1495,7 +1364,7 @@
           })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              actualizarEstadoConexionNube("V10.2 LIVE ●", "ok");
+              actualizarEstadoConexionNube("V13 LIVE ●", "ok");
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
               actualizarEstadoConexionNube("SIN LIVE", "error");
             } else {
@@ -1506,16 +1375,8 @@
         console.error("Error suscribiendo Realtime:", err);
         actualizarEstadoConexionNube("SIN LIVE", "error");
       }
-
-      if (!timerRefrescoRespaldo) {
-        timerRefrescoRespaldo = setInterval(async () => {
-          if (!document.hidden) {
-            await refrescarMovilesVivoSupabase();
-          }
-        }, 6000);
-      }
     }
-
+  
     function actualizarBannerAlertas() {
       const banner = document.getElementById('alerta-banner'), texto = document.getElementById('alerta-texto');
       const hayAlertas = Array.isArray(alertasActuales) && alertasActuales.length > 0;
@@ -1530,25 +1391,25 @@
         idAlertaActiva = null;
       }
     }
-
+  
     async function silenciarAlertaActual() {
       if (!idAlertaActiva) return;
       const { error } = await sb
         .from('historico_alertas')
         .update({ estado: 'LEIDA', leida_en: new Date().toISOString() })
         .eq('id', idAlertaActiva);
-
+  
       if (error) {
         actualizarEstadoConexionNube("ERROR ALERTA", "error");
         hablarWilson("No pude silenciar la alerta en Supabase, socio.");
         return;
       }
-
+  
       alertasActuales = alertasActuales.filter(x => x.id !== idAlertaActiva);
       actualizarBannerAlertas();
       hablarWilson("Alerta silenciada en Supabase, socio.");
     }
-
+  
     function encuadrarTodaLaFlota() {
       const coordsValidas = flotaActual
         .filter(m => coordenadaValidaRegional(m.lat, m.lng))
@@ -1559,7 +1420,7 @@
         map.setView(coordsValidas[0], 15, { animate: false });
       }
     }
-
+  
     function normalizarTelefonoWhatsApp(telRaw) {
       const digitos = String(telRaw || "").replace(/\D+/g, "");
       if (!digitos) return "";
@@ -1568,43 +1429,42 @@
       if (digitos.length === 10) return "549" + digitos;
       return digitos;
     }
-
+  
     function armarUrlWhatsAppMovil(m) {
       if (!m || !coordenadaValidaRegional(m.lat, m.lng)) return null;
       const estadoTxt = m.estado || "Detenido";
       const velTxt = Number(m.velocidad || 0);
       const mapsUrl = "https://www.google.com/maps?q=" + m.lat + "," + m.lng;
       const mensaje =
-        "*Búnker ER9 V10.2 - Ubicación de " + m.nombre + "*\n" +
+        "*Búnker ER9 V13 - Ubicación de " + m.nombre + "*\n" +
         "Estado: " + estadoTxt + "\n" +
         "Velocidad: " + velTxt + " km/h\n" +
         "Combustible: " + (m.combustible || "N/D") + " | Batería: " + (m.bateria || "N/D") + "\n" +
         "Mapa: " + mapsUrl;
-
+  
       const telLimpio = normalizarTelefonoWhatsApp(m.telefono);
       const baseUrl = telLimpio
         ? ("https://api.whatsapp.com/send?phone=" + telLimpio + "&text=")
         : "https://api.whatsapp.com/send?text=";
-
+  
       return baseUrl + encodeURIComponent(mensaje);
     }
-
+  
     function renderizarFlota(vivosRaw) {
       const listaContainer = document.getElementById('lista-moviles');
       const moviles = vivosRaw.map(v => {
-        const idMov = v.id_canonico || v.id_movil || "";
-        const ficha = buscarFichaEnFlotaTab(idMov, v.nombre);
+        const ficha = buscarFichaEnFlotaTab(v.id_canonico, v.nombre);
         const linkRaw = String(v.link_trasmision || ficha.link_trasmision || "").trim();
         const esLinkReal = /^https?:\/\//i.test(linkRaw) && !/transmisi[oó]n en vivo/i.test(linkRaw);
-
+  
         const ipRespaldoRaw = String(v.ip_camara || v.ip || ficha.ip_privada || "").trim();
         const ipRespaldo = (ipRespaldoRaw && !/transmisi[oó]n en vivo/i.test(ipRespaldoRaw)) ? ipRespaldoRaw : "";
-
+  
         const destinoCamara = esLinkReal ? linkRaw : ipRespaldo;
-
+  
         return {
-          id: idMov,
-          nombre: ficha.nombre || v.nombre || idMov,
+          id: v.id_canonico,
+          nombre: ficha.nombre || v.nombre || v.id_canonico,
           lat: parseFloat(String(v.lat).replace(',', '.')),
           lng: parseFloat(String(v.lng).replace(',', '.')),
           velocidad: Number(v.velocidad_kmh || 0),
@@ -1625,17 +1485,17 @@
           zona_actual: String(ficha.geocerca_asignada || v.geocerca_asignada || v.zona_actual || "").trim()
         };
       });
-
+  
       flotaActual = moviles;
       let countMov = 0, countDet = 0;
       const fragmento = document.createDocumentFragment();
       const ahoraMs = Date.now();
-
+  
       moviles.forEach(m => {
         const vel = m.velocidad;
         const estadoActual = (m.estado === "En movimiento") ? "En movimiento" : "Detenido";
         if (estadoActual === "En movimiento") countMov++; else countDet++;
-
+  
         if (!primeraVez && estadosPreviosMoviles[m.id]) {
           const prev = estadosPreviosMoviles[m.id];
           const claveAviso = m.id + "_" + estadoActual;
@@ -1653,17 +1513,17 @@
           }
         }
         estadosPreviosMoviles[m.id] = { estado: estadoActual, velocidad: vel };
-
+  
         if (movilSeguimientoId === m.id && coordenadaValidaRegional(m.lat, m.lng)) {
           map.panTo([m.lat, m.lng], { animate: false });
         }
-
+  
         if (coordenadaValidaRegional(m.lat, m.lng)) {
           const claseNeon = (estadoActual === "En movimiento") ? 'neonu-movimiento' : 'neonu-detenido';
           const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
           const htmlEtiqueta = '<div class="custom-movil-label ' + claseNeon + '" onclick="enfocarMovilPorId(\'' + idLimpio + '\')"><b>' + nomLimpio + '</b><br><span style="font-size: 10px; color: #9CA3AF;">vel: ' + vel + ' km/h | ' + sanitizar(m.combustible) + '</span></div>';
           const customIcon = L.divIcon({ html: htmlEtiqueta, className: 'marcador-custom', iconSize: [135, 45], iconAnchor: [67, 22] });
-
+  
           if (marcadores[m.id]) {
             marcadores[m.id].setLatLng([m.lat, m.lng]);
             marcadores[m.id].setIcon(customIcon);
@@ -1674,14 +1534,14 @@
           }
           if (movilEnfocadoId === m.id || movilSeguimientoId === m.id) marcadores[m.id].setZIndexOffset(1000);
         }
-
+  
         const nomLimpio = sanitizar(m.nombre), idLimpio = sanitizar(m.id);
         const urlStreet = coordenadaValidaRegional(m.lat, m.lng) ? ("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + m.lat + "," + m.lng) : "#";
         const urlWsp = armarUrlWhatsAppMovil(m) || "#";
         const badgeCarga = m.cargando
           ? '<i class="fa-solid fa-plug" title="Cargando" style="color:#10B981;"></i>'
           : '<i class="fa-solid fa-battery-half" title="Sin carga"></i>';
-
+  
         const card = document.createElement('div');
         card.className = 'card-movil' + (movilEnfocadoId === m.id ? ' selected' : '') + (movilSeguimientoId === m.id ? ' siguiendo' : '');
         card.id = 'card-' + idLimpio;
@@ -1693,25 +1553,25 @@
           '<div class="card-acciones" onclick="event.stopPropagation()"><a href="' + urlStreet + '" target="_blank" class="btn-accion btn-street"><i class="fa-solid fa-street-view"></i></a><a href="' + urlWsp + '" target="_blank" class="btn-accion btn-wsp"><i class="fa-brands fa-whatsapp"></i></a><button class="btn-accion btn-ruta" onclick="cargarRutaMovil(\'' + idLimpio + '\', \'' + nomLimpio + '\')"><i class="fa-solid fa-route"></i></button><button class="btn-accion btn-drone" onclick="comandarDrone(\'' + nomLimpio + '\')"><i class="fa-solid fa-helicopter"></i></button><button class="btn-accion btn-cam" onclick="abrirCamaraMovil(\'' + nomLimpio + '\', \'' + sanitizar(m.ip) + '\')"><i class="fa-solid fa-video"></i></button></div>';
         fragmento.appendChild(card);
       });
-
+  
       listaContainer.innerHTML = '';
       listaContainer.appendChild(fragmento);
       document.getElementById('total-activos').innerText = moviles.length;
       document.getElementById('total-movimiento').innerText = countMov;
       document.getElementById('total-detenidos').innerText = countDet;
-
+  
       if (adminFlotaDesbloqueado) {
         poblarSelectorFlotaAdmin(document.getElementById("sel-flota-movil")?.value || movilEnfocadoId || "");
       }
-
+  
       if (primeraVez) {
         primeraVez = false;
         map.invalidateSize();
         encuadrarTodaLaFlota();
-        hablarWilson("Búnker ER9 V10.2 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
+        hablarWilson("Búnker ER9 V13 conectado para " + USUARIO_DEMO + ". Tenemos " + moviles.length + " móviles en línea, socio.");
       }
     }
-
+  
     function enfocarMovil(m, textoPersonalizado) {
       if (!m) return;
       movilEnfocadoId = m.id;
@@ -1734,7 +1594,7 @@
         map.setView([m.lat, m.lng], 17, { animate: false });
       }
     }
-
+  
     function enfocarMovilPorId(id) { const m = flotaActual.find(x => x.id === id); if (m) enfocarMovil(m); }
     function comandarDrone(nombreMovil) {
       abrirConsolaDron("SEGUIMIENTO AÉREO", "OBJETIVO: " + nombreMovil);
@@ -1756,120 +1616,108 @@
         hablarWilson("Comando de dron en ejecución: " + accion + ", socio.");
       }
     }
-
+  
     function obtenerVariantesIdMovil(idMovil) {
       const base = String(idMovil || "").trim();
       const lower = base.toLowerCase().replace(/\s+/g, "");
       const numMatch = lower.match(/\d+/);
       const setIds = new Set([base, lower]);
       if (numMatch) {
-        const n = numMatch[0];
-        setIds.add(n);
-        setIds.add("movil" + n);
-        setIds.add("movil " + n);
-        setIds.add("Movil " + n);
-        setIds.add("Móvil " + n);
+        setIds.add(numMatch[0]);
+        setIds.add("movil" + numMatch[0]);
+        setIds.add("movil " + numMatch[0]);
       }
       return Array.from(setIds).filter(Boolean);
     }
-
-    function ordenarPuntosCronologicamente(puntosRaw) {
-      return (puntosRaw || [])
-        .map((p, idxOriginal) => ({
-          lat: parseFloat(String(p.latitud ?? p.lat ?? "").replace(',', '.')),
-          lng: parseFloat(String(p.longitud ?? p.lng ?? "").replace(',', '.')),
-          ts: parsearTimestampSeguro(p.fecha_hora || p.creado_en || p.ultimo_registro || ""),
-          rowId: Number(p.id ?? idxOriginal),
-          idxOriginal
-        }))
-        .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng))
-        .sort((a, b) => {
-          if (a.ts > 0 && b.ts > 0 && a.ts !== b.ts) return a.ts - b.ts;
-          if (!Number.isNaN(a.rowId) && !Number.isNaN(b.rowId) && a.rowId !== b.rowId) return a.rowId - b.rowId;
-          return a.idxOriginal - b.idxOriginal;
-        });
+  
+    function generarRutaRespaldoMovil(idMovil) {
+      const mov = flotaActual.find(m => m.id === idMovil || obtenerVariantesIdMovil(m.id).includes(idMovil));
+      const baseLat = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lat : -26.8177617;
+      const baseLng = (mov && coordenadaValidaRegional(mov.lat, mov.lng)) ? mov.lng : -65.0853001;
+  
+      return [
+        [baseLat - 0.0045, baseLng - 0.0050],
+        [baseLat - 0.0022, baseLng - 0.0031],
+        [baseLat + 0.0004, baseLng - 0.0018],
+        [baseLat + 0.0021, baseLng + 0.0009],
+        [baseLat, baseLng]
+      ];
     }
-
+  
     function podarPuntosRuta(puntosRaw) {
-      const validos = ordenarPuntosCronologicamente(puntosRaw);
-      if (validos.length <= 20) return validos.map(v => [v.lat, v.lng]);
-
+      const validos = puntosRaw
+        .map(p => ({
+          lat: parseFloat(String(p.lat).replace(',', '.')),
+          lng: parseFloat(String(p.lng).replace(',', '.')),
+          ts: p.creado_en ? new Date(p.creado_en).getTime() : 0
+        }))
+        .filter(pt => coordenadaValidaRegional(pt.lat, pt.lng));
+  
+      if (validos.length <= 2) return validos.map(v => [v.lat, v.lng]);
+  
       const podados = [validos[0]];
       for (let i = 1; i < validos.length - 1; i++) {
         const prev = podados[podados.length - 1];
         const curr = validos[i];
         const distM = distanciaMetrosFront(prev.lat, prev.lng, curr.lat, curr.lng);
         const dtMin = (prev.ts && curr.ts) ? ((curr.ts - prev.ts) / 60000) : 0;
-        if (distM >= 4 || dtMin >= 1) podados.push(curr);
+        if (distM >= 8 || dtMin >= 2) podados.push(curr);
       }
       podados.push(validos[validos.length - 1]);
       return podados.map(v => [v.lat, v.lng]);
     }
-
+  
     async function cargarRutaMovil(idMovil, nombreMovil) {
       movilRutaActiva = { id: idMovil, nombre: nombreMovil };
       const fechaSel = document.getElementById('input-fecha-filtro').value;
       hablarWilson("Consultando recorrido del " + nombreMovil + ", socio...");
-
+  
       const variantesId = obtenerVariantesIdMovil(idMovil);
       const desde = fechaSel + "T00:00:00-03:00";
       const hasta = fechaSel + "T23:59:59-03:00";
-
+  
       let { data: puntos, error } = await sb
-        .from(TABLA_RADAR_SHEETS)
+        .from('radar_historial')
         .select('*')
-        .in('id_movil', variantesId)
-        .gte('fecha_hora', desde)
-        .lte('fecha_hora', hasta)
-        .order('id', { ascending: true })
+        .in('id_canonico', variantesId)
+        .gte('creado_en', desde)
+        .lte('creado_en', hasta)
+        .order('creado_en', { ascending: true })
         .limit(1500);
-
+  
       let etiquetaFecha = fechaSel;
-
+  
       if (!error && (!puntos || puntos.length === 0)) {
-        const respUltSheets = await sb
-          .from(TABLA_RADAR_SHEETS)
+        const respUlt = await sb
+          .from('radar_historial')
           .select('*')
-          .in('id_movil', variantesId)
-          .order('id', { ascending: false })
+          .in('id_canonico', variantesId)
+          .order('creado_en', { ascending: false })
           .limit(200);
-
-        if (!respUltSheets.error && respUltSheets.data && respUltSheets.data.length > 0) {
-          puntos = respUltSheets.data;
+        if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
+          puntos = respUlt.data.reverse();
           etiquetaFecha = "últimos registros";
-        } else {
-          const respUltHist = await sb
-            .from('radar_historial')
-            .select('*')
-            .in('id_canonico', variantesId)
-            .order('id', { ascending: false })
-            .limit(200);
-          if (!respUltHist.error && respUltHist.data && respUltHist.data.length > 0) {
-            puntos = respUltHist.data;
-            etiquetaFecha = "historial previo";
-          } else if (respUltHist.error) {
-            error = respUltHist.error;
-          }
+        } else if (respUlt.error) {
+          error = respUlt.error;
         }
       }
-
+  
       if (error) {
         actualizarEstadoConexionNube("ERROR RUTA", "warn");
       }
-
+  
       limpiarRutaMapa();
       movilRutaActiva = { id: idMovil, nombre: nombreMovil };
-
-      const coords = (puntos && puntos.length > 0) ? podarPuntosRuta(puntos) : [];
-
+  
+      let coords = (puntos && puntos.length > 0) ? podarPuntosRuta(puntos) : [];
+      let esRespaldo = false;
+  
       if (coords.length === 0) {
-        document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
-        document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#EF4444"></div><span>Sin puntos registrados (' + sanitizar(etiquetaFecha) + ')</span></div>';
-        document.getElementById('ruta-info-panel').style.display = 'flex';
-        hablarWilson("No encontré puntos válidos de recorrido para el " + nombreMovil + ", socio.");
-        return;
+        coords = generarRutaRespaldoMovil(idMovil);
+        etiquetaFecha = "ruta simulada (sin historial nuevo)";
+        esRespaldo = true;
       }
-
+  
       capaRutaActual = L.featureGroup();
       if (coords.length > 1) {
         capaRutaActual.addLayer(L.polyline(coords, { color: '#1E3A8A', weight: 9, opacity: 0.45 }));
@@ -1883,32 +1731,32 @@
           color: '#FFFFFF', weight: 1.5, fillOpacity: 0.88
         }).addTo(capaRutaActual);
       });
-
+  
       capaRutaActual.addTo(map);
-      if (coords.length > 1) {
-        map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], maxZoom: 17, animate: false });
-      } else {
-        map.setView(coords[0], 17, { animate: false });
-      }
+      map.fitBounds(capaRutaActual.getBounds(), { padding: [50, 50], animate: false });
       document.getElementById('ruta-titulo-movil').innerText = 'recorrido: ' + sanitizar(nombreMovil);
       document.getElementById('ruta-leyenda-dias').innerHTML = '<div class="item-leyenda-dia"><div class="color-dot-leyenda" style="background:#1D4ED8"></div><span>' + sanitizar(etiquetaFecha) + ' (' + coords.length + ' pts)</span></div>';
       document.getElementById('ruta-info-panel').style.display = 'flex';
-
-      hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos, socio.");
+  
+      if (esRespaldo) {
+        hablarWilson("No había puntos nuevos en el historial, así que dibujé la ruta de respaldo del " + nombreMovil + ", socio.");
+      } else {
+        hablarWilson("Recorrido del " + nombreMovil + " trazado con " + coords.length + " puntos, socio.");
+      }
     }
-
+  
     function limpiarRutaMapa() {
       if (capaRutaActual) { map.removeLayer(capaRutaActual); capaRutaActual = null; }
       if (!capaGeocercas) document.getElementById('ruta-info-panel').style.display = 'none';
       movilRutaActiva = null;
     }
-
+  
     function limpiarGeocercasDelMapa(conVoz = true) {
       if (capaGeocercas) { map.removeLayer(capaGeocercas); capaGeocercas = null; }
       if (!capaRutaActual) document.getElementById('ruta-info-panel').style.display = 'none';
       if (conVoz) hablarWilson("Geocercas retiradas del mapa, socio.");
     }
-
+  
     function mostrarGeocercasEnMapa(zonas, silencioso = false) {
       if (capaGeocercas) { map.removeLayer(capaGeocercas); capaGeocercas = null; }
       if (!zonas || zonas.length === 0) {
@@ -1932,7 +1780,7 @@
       document.getElementById('ruta-info-panel').style.display = 'flex';
       if (!silencioso) hablarWilson("Mostrando " + zonas.length + " geocercas autorizadas desde Supabase, socio.");
     }
-
+  
     function normalizarTextoComando(frase) {
       let limpio = String(frase || "")
         .toLowerCase()
@@ -1942,7 +1790,7 @@
         .replace(/[^\w\s]/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-
+  
       const numMap = {
         "cero": "0", "uno": "1", "una": "1", "dos": "2", "tres": "3",
         "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8",
@@ -1951,33 +1799,33 @@
         "cien": "100", "ciento": "100", "doscientos": "200", "trescientos": "300",
         "cuatrocientos": "400", "quinientos": "500", "mil": "1000"
       };
-
+  
       for (const [palabra, digito] of Object.entries(numMap)) {
         limpio = limpio.replace(new RegExp(`\\b${palabra}\\b`, "g"), digito);
       }
       return limpio.trim();
     }
-
+  
     function extraerParametrosEdicionGeocerca(tLow) {
       const matchGeo =
         tLow.match(/\b(?:geocerca|zona|predio)\s*(?:numero|nro|n)?\s*(\d+)\b/) ||
         tLow.match(/\beditar\s+(?:la\s+|el\s+)?(\d+)\b/);
-
+  
       const idxGeo = matchGeo ? parseInt(matchGeo[1], 10) - 1 : -1;
       const resto = matchGeo ? tLow.replace(matchGeo[0], " ") : tLow;
-
+  
       const matchRadio =
         resto.match(/\b(\d+)\s*(?:m|mts|metros)\b/) ||
         resto.match(/\ba\s+(\d+)\b/) ||
         resto.match(/\ben\s+(\d+)\b/);
-
+  
       const radio = matchRadio ? parseInt(matchRadio[1], 10) : NaN;
       return { idxGeo, radio };
     }
-
+  
     function buscarMovilEnFlota(frase) {
       const limpio = normalizarTextoComando(frase);
-
+  
       const matchExplicito = limpio.match(/\b(?:movil|unidad|camion|vehiculo|flete)\s*(\d+)\b/);
       if (matchExplicito) {
         const numBuscado = matchExplicito[1];
@@ -1985,14 +1833,14 @@
           normalizarTextoComando(m.nombre).match(new RegExp(`\\b(?:movil|unidad|camion|vehiculo)?\\s*${numBuscado}\\b`))
         );
         if (porNombre) return porNombre;
-
+  
         const porId = flotaActual.find(m =>
           normalizarTextoComando(m.id) === `movil${numBuscado}` ||
           normalizarTextoComando(m.id) === numBuscado
         );
         if (porId) return porId;
       }
-
+  
       if (limpio.includes("azul")) {
         return flotaActual.find(m => m.id === "24848479" || normalizarTextoComando(m.nombre).includes("azul")) || null;
       }
@@ -2005,10 +1853,10 @@
       if (limpio.includes("admin") || limpio.includes("syta")) {
         return flotaActual.find(m => m.id === "77903373" || normalizarTextoComando(m.nombre).includes("syta")) || null;
       }
-
+  
       const porNombreDirecto = flotaActual.find(m => limpio.includes(normalizarTextoComando(m.nombre)));
       if (porNombreDirecto) return porNombreDirecto;
-
+  
       const matchNumeroSuelto = limpio.match(/\b(\d+)\b/);
       if (matchNumeroSuelto) {
         const num = matchNumeroSuelto[1];
@@ -2017,25 +1865,25 @@
           normalizarTextoComando(m.id) === `movil${num}`
         ) || null;
       }
-
+  
       return null;
     }
-
+  
     function forzarReporteWilson() {
       const enMarcha = flotaActual.filter(m => m.estado === "En movimiento");
       const txtMarcha = enMarcha.length > 0 ? (enMarcha.length + " unidades en marcha: " + enMarcha.map(m => m.nombre).join(", ") + ".") : "Toda la flota se encuentra detenida.";
-      hablarWilson("Reporte Búnker ER9 V10.2. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
+      hablarWilson("Reporte Búnker ER9 V13. " + txtMarcha + " Hay " + alertasActuales.length + " alertas pendientes.");
     }
-
+  
     async function enviarConsultaTexto() {
       const input = document.getElementById('input-consulta');
       const texto = input ? input.value.trim() : "";
       if (!texto) return;
       input.value = '';
       abrirBurbujaTranscripcion(texto, false);
-
+  
       const tLow = normalizarTextoComando(texto);
-
+  
       if (tieneAlgunComando(tLow, COMANDOS_ALIAS.cerrarBurbuja)) {
         cerrarBurbujaWilson();
         hablarWilson("Burbuja cerrada, socio.");
@@ -2049,7 +1897,7 @@
         detenerSeguimientoMovil(true);
         return;
       }
-
+  
       const esOrdenGeocerca = /\b(geocerca|geocercas|geo\s*cerca|geoserka|zona|zonas|predio|predios)\b/.test(tLow);
       if (esOrdenGeocerca) {
         if (tieneAlgunComando(tLow, COMANDOS_ALIAS.limpiarGeocerca)) {
@@ -2058,19 +1906,19 @@
         }
         if (tieneAlgunComando(tLow, COMANDOS_ALIAS.editarGeocerca)) {
           const { idxGeo, radio: nuevoRadio } = extraerParametrosEdicionGeocerca(tLow);
-
+  
           if (idxGeo >= 0 && geocercasActuales[idxGeo] && !isNaN(nuevoRadio) && nuevoRadio > 0) {
             const z = geocercasActuales[idxGeo];
             const radioAnterior = Number(z.radio_metros || z.radio || 0);
             z.radio_metros = nuevoRadio;
             z.radio = nuevoRadio;
             mostrarGeocercasEnMapa(geocercasActuales, true);
-
+  
             const { error: errUpdateGeo } = await sb
               .from("geocercas")
               .update({ radio_metros: nuevoRadio })
               .eq("id", z.id);
-
+  
             if (errUpdateGeo) {
               z.radio_metros = radioAnterior;
               z.radio = radioAnterior;
@@ -2088,7 +1936,7 @@
         mostrarGeocercasEnMapa(geocercasActuales, false);
         return;
       }
-
+  
       const esOrdenDron = /\b(dron|drone|despegar|aterrizar|orbitar|perimetro|perimetral|rtb|retorno|vigilar)\b/.test(tLow);
       if (esOrdenDron) {
         if (tieneAlgunComando(tLow, COMANDOS_ALIAS.aterrizarDron)) {
@@ -2101,7 +1949,7 @@
         else ejecutarComandoGlobalDrone(tLow);
         return;
       }
-
+  
       if (tieneAlgunComando(tLow, COMANDOS_ALIAS.cerrarCamara)) {
         cerrarCamaraMovil();
         return;
@@ -2126,15 +1974,15 @@
         hablarWilson("Mostrando toda la flota, socio.");
         return;
       }
-
+  
       const movilDirecto = buscarMovilEnFlota(texto);
-
+  
       if (tieneAlgunComando(tLow, COMANDOS_ALIAS.seguirMovil)) {
         if (movilDirecto) activarSeguimientoMovil(movilDirecto);
         else hablarWilson("Decime qué móvil querés seguir en el mapa, socio.");
         return;
       }
-
+  
       if (tieneAlgunComando(tLow, COMANDOS_ALIAS.kilometros)) {
         if (movilDirecto) {
           enfocarMovil(movilDirecto, "El " + movilDirecto.nombre + " lleva " + movilDirecto.km_dia.toFixed(2) + " kilómetros hoy y " + movilDirecto.km_mes.toFixed(2) + " kilómetros en el mes, socio.");
@@ -2145,7 +1993,7 @@
         }
         return;
       }
-
+  
       if (movilDirecto) {
         if (tieneAlgunComando(tLow, COMANDOS_ALIAS.telefono)) {
           const telTxt = movilDirecto.telefono ? ("su teléfono es " + movilDirecto.telefono) : "no tiene teléfono registrado";
@@ -2223,10 +2071,10 @@
         );
         return;
       }
-
+  
       hablarWilson("No encontré ese móvil o comando, socio.");
     }
-
+  
     cargarDatosInicialesSupabase();
     suscribirRealtimeSupabase();
   </script>
