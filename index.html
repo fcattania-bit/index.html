@@ -409,8 +409,9 @@
   <script>
     const SUPABASE_URL = "https://rqqdctfvtyrdyzdavnla.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_lQJFWQripCajLjYJo6N_dQ_5GReo25H";
+    const TABLA_VIVOS_PRINCIPAL = "moviles_vivo";
     const TABLA_RADAR_SHEETS = "radar_sheets";
-    const DRONE_STREAM_URL = "";
+    const DRONE_STREAM_URL = "https://www.youtube.com/embed/8UBstbQjySY?autoplay=1&mute=1&loop=1&playlist=8UBstbQjySY&playsinline=1&controls=0&modestbranding=1&rel=0";
     const CLAVE_ADMIN_BUNKER = "ER9-2026";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -426,6 +427,119 @@
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[\s\-_]/g, "")
         .trim();
+    }
+
+    function parsearTimestampSeguro(valor) {
+      if (!valor) return 0;
+      if (typeof valor === "number" && !Number.isNaN(valor)) return valor;
+      const str = String(valor).trim();
+      const isoTry = Date.parse(str);
+      if (!Number.isNaN(isoTry)) return isoTry;
+
+      const matchLatam = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (matchLatam) {
+        const d = parseInt(matchLatam[1], 10);
+        const m = parseInt(matchLatam[2], 10) - 1;
+        const y = parseInt(matchLatam[3], 10);
+        const hh = parseInt(matchLatam[4] || "0", 10);
+        const mm = parseInt(matchLatam[5] || "0", 10);
+        const ss = parseInt(matchLatam[6] || "0", 10);
+        const t = new Date(y, m, d, hh, mm, ss).getTime();
+        if (!Number.isNaN(t)) return t;
+      }
+      return 0;
+    }
+
+    function esRegistroMasReciente(nuevo, actual) {
+      if (!actual) return true;
+      const tNuevo = parsearTimestampSeguro(nuevo.ultimo_registro);
+      const tActual = parsearTimestampSeguro(actual.ultimo_registro);
+
+      if (tNuevo > 0 && tActual > 0) {
+        if (tNuevo !== tActual) return tNuevo > tActual;
+      } else if (tNuevo > 0 && tActual === 0) {
+        return true;
+      } else if (tNuevo === 0 && tActual > 0) {
+        return false;
+      }
+
+      const idNuevo = Number(nuevo._rowId ?? nuevo.id ?? 0);
+      const idActual = Number(actual._rowId ?? actual.id ?? 0);
+      if (!Number.isNaN(idNuevo) && !Number.isNaN(idActual) && idNuevo !== idActual) {
+        return idNuevo > idActual;
+      }
+      return true;
+    }
+
+    function normalizarFilaVivo(r) {
+      return {
+        _rowId: r.id,
+        id_canonico: r.id_canonico || r.id_movil || "",
+        nombre: r.nombre || r.id_canonico || r.id_movil || "",
+        lat: r.lat ?? r.latitud,
+        lng: r.lng ?? r.longitud,
+        velocidad_kmh: r.velocidad_kmh ?? r.velocidad ?? 0,
+        estado: r.estado || 'Detenido',
+        bateria: r.bateria || '100%',
+        cargando: r.cargando,
+        combustible: r.combustible,
+        km_dia: r.km_dia,
+        km_mes: r.km_mes,
+        ultimo_registro: r.fecha_hora || r.ultimo_registro || r.creado_en || "",
+        link_trasmision: r.link_trasmision,
+        ip_camara: r.ip_camara,
+        ip: r.ip,
+        telefono: r.telefono,
+        correo: r.correo,
+        direccion: r.direccion,
+        notas: r.notas,
+        tipo_vehiculo: r.tipo_vehiculo,
+        geocerca_asignada: r.geocerca_asignada,
+        zona_actual: r.zona_actual
+      };
+    }
+
+    function consolidarUltimosPorClave(filas) {
+      const mapa = new Map();
+      (filas || []).forEach(raw => {
+        const v = normalizarFilaVivo(raw);
+        const idRaw = String(v.id_canonico || "").trim();
+        if (!idRaw) return;
+        const clave = canonizarClaveFlota(idRaw);
+        const prev = mapa.get(clave);
+        if (esRegistroMasReciente(v, prev)) {
+          mapa.set(clave, v);
+        }
+      });
+      return Array.from(mapa.values()).sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || "")));
+    }
+
+    async function consultarUltimosVivosPrincipal() {
+      const respSheets = await sb
+        .from(TABLA_RADAR_SHEETS)
+        .select('*')
+        .order('id', { ascending: false })
+        .limit(500);
+
+      const respVivo = await sb
+        .from(TABLA_VIVOS_PRINCIPAL)
+        .select('*')
+        .order('ultimo_registro', { ascending: false })
+        .limit(300);
+
+      const combinadas = [
+        ...(Array.isArray(respSheets.data) ? respSheets.data : []),
+        ...(Array.isArray(respVivo.data) ? respVivo.data : [])
+      ];
+
+      if (combinadas.length > 0) {
+        return { data: consolidarUltimosPorClave(combinadas), error: null };
+      }
+
+      return {
+        data: [],
+        error: respSheets.error || respVivo.error || null
+      };
     }
 
     const USUARIO_DEMO = "Gustavo Fabián";
@@ -1279,7 +1393,7 @@
     async function refrescarMovilesVivoSupabase() {
       try {
         const [{ data: vivos, error }] = await Promise.all([
-          sb.from('moviles_vivo').select('*').order('ultimo_registro', { ascending: false }),
+          consultarUltimosVivosPrincipal(),
           cargarTablaFlotaSupabase()
         ]);
 
@@ -1324,7 +1438,7 @@
           { data: geos, error: errGeos },
           { data: alertas, error: errAlertas }
         ] = await Promise.all([
-          sb.from('moviles_vivo').select('*').order('ultimo_registro', { ascending: false }),
+          consultarUltimosVivosPrincipal(),
           sb.from('geocercas').select('*').order('id', { ascending: true }),
           sb.from('historico_alertas').select('*').eq('estado', 'PENDIENTE'),
           cargarTablaFlotaSupabase()
@@ -1362,6 +1476,9 @@
       try {
         sb.channel('bunker-er9-v14-live')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_vivo' }, async () => {
+            await refrescarMovilesVivoSupabase();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: TABLA_RADAR_SHEETS }, async () => {
             await refrescarMovilesVivoSupabase();
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'moviles_flota' }, async () => {
@@ -1692,7 +1809,7 @@
       return null;
     }
 
-    // Rutas V14.1: radar_sheets (fecha -> últimos registros) -> fallback radar_historial + ruteo vial OSRM
+    // Rutas V14: radar_sheets como fuente principal -> fallback radar_historial + ruteo vial OSRM
     async function cargarRutaMovil(idMovil, nombreMovil) {
       const fechaSel = document.getElementById('input-fecha-filtro')?.value;
       const { desdeUtc, hastaUtc, etiqueta } = rangoDiaTucuman(fechaSel);
@@ -1703,7 +1820,7 @@
       let fuenteUsada = "radar_sheets";
       let etiquetaFecha = etiqueta;
 
-      // 1. Consulta principal en radar_sheets para la fecha elegida
+      // 1. Consulta principal en radar_sheets
       const { data: ptsSheets, error: errSheets } = await sb
         .from(TABLA_RADAR_SHEETS)
         .select('*')
@@ -1716,7 +1833,6 @@
       if (errSheets) {
         console.warn("Error leyendo radar_sheets:", errSheets.message);
       }
-
       if (ptsSheets && ptsSheets.length > 0) {
         puntos = ptsSheets;
       } else {
@@ -1738,33 +1854,33 @@
         } else {
           // 3. Fallback a radar_historial solo si radar_sheets no tiene registros para ese móvil
           fuenteUsada = "radar_historial";
-          const { data: ptsHist, error: errHist } = await sb
+        const { data: ptsHist, error: errHist } = await sb
+          .from('radar_historial')
+          .select('*')
+          .in('id_canonico', variantesId)
+          .gte('creado_en', desdeUtc)
+          .lte('creado_en', hastaUtc)
+          .order('creado_en', { ascending: true })
+          .limit(1500);
+
+        if (errHist) {
+          console.warn("Error leyendo radar_historial:", errHist.message);
+        }
+        if (ptsHist && ptsHist.length > 0) {
+          puntos = ptsHist;
+        } else {
+          // 3. Últimos registros disponibles en radar_historial
+          const respUlt = await sb
             .from('radar_historial')
             .select('*')
             .in('id_canonico', variantesId)
-            .gte('creado_en', desdeUtc)
-            .lte('creado_en', hastaUtc)
-            .order('creado_en', { ascending: true })
-            .limit(1500);
-
-          if (errHist) {
-            console.warn("Error leyendo radar_historial:", errHist.message);
+            .order('creado_en', { ascending: false })
+            .limit(200);
+          if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
+            puntos = respUlt.data.reverse();
+            etiquetaFecha = "últimos en historial";
           }
-
-          if (ptsHist && ptsHist.length > 0) {
-            puntos = ptsHist;
-          } else {
-            const respUlt = await sb
-              .from('radar_historial')
-              .select('*')
-              .in('id_canonico', variantesId)
-              .order('creado_en', { ascending: false })
-              .limit(200);
-            if (!respUlt.error && respUlt.data && respUlt.data.length > 0) {
-              puntos = respUlt.data.reverse();
-              etiquetaFecha = "últimos en historial";
-            }
-          }
+        }
         }
       }
 
