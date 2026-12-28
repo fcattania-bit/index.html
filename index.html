@@ -645,7 +645,7 @@
         renderizarFlota(ultimosVivosRaw);
       }
       poblarSelectorFlotaAdmin(registro.id_canonico);
-      actualizarEstadoConexionNube("V13 LIVE ●", "ok");
+      actualizarEstadoConexionNube("V13 LIVE ?", "ok");
       hablarWilson("Ficha de " + registro.nombre + " guardada en Supabase, socio.");
     }
   
@@ -1273,7 +1273,7 @@
           return;
         }
         ultimosVivosRaw = vivos || [];
-        actualizarEstadoConexionNube("V13 LIVE ●", "ok");
+        actualizarEstadoConexionNube("V13 LIVE ?", "ok");
         renderizarFlota(ultimosVivosRaw);
       } catch (err) {
         console.error("Fallo de red en refrescarMovilesVivoSupabase:", err);
@@ -1319,7 +1319,7 @@
           console.error("Errores en carga inicial Supabase:", errores.map(e => e.message));
           actualizarEstadoConexionNube("SYNC PARCIAL", "error");
         } else {
-          actualizarEstadoConexionNube("V13 LIVE ●", "ok");
+          actualizarEstadoConexionNube("V13 LIVE ?", "ok");
         }
   
         if (geos) geocercasActuales = geos;
@@ -1364,7 +1364,7 @@
           })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              actualizarEstadoConexionNube("V13 LIVE ●", "ok");
+              actualizarEstadoConexionNube("V13 LIVE ?", "ok");
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
               actualizarEstadoConexionNube("SIN LIVE", "error");
             } else {
