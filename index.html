@@ -762,7 +762,7 @@
       }
       poblarSelectorFlotaAdmin(registro.id_canonico);
       actualizarEstadoConexionNube("V14 LIVE", "ok");
-      hablarWilson("Ficha de " + registro.nombre + " guardada en Supabase, socio.");
+      hablarWilson("Ficha de " + registro.nombre + " guardada en Supabase, jefe.");
     }
 
     const LISTA_COMANDOS_VOZ = [
@@ -822,7 +822,7 @@
 
     function mostrarListaComandosWilson(conVoz = true) {
       abrirBurbujaTranscripcion(undefined, true);
-      if (conVoz) hablarWilson("Te muestro la lista completa de comandos disponibles en la burbuja, socio.");
+      if (conVoz) hablarWilson("Te muestro la lista completa de comandos disponibles en la burbuja, jefe.");
     }
 
     function cerrarBurbujaWilson() {
@@ -846,7 +846,7 @@
       if (coordenadaValidaRegional(m.lat, m.lng)) {
         map.panTo([m.lat, m.lng], { animate: false });
       }
-      hablarWilson("Siguiendo al " + m.nombre + " en el mapa sin desplegar el dron, socio.");
+      hablarWilson("Siguiendo al " + m.nombre + " en el mapa sin desplegar el dron, jefe.");
     }
 
     function detenerSeguimientoMovil(conVoz = true) {
@@ -854,7 +854,7 @@
       const banner = document.getElementById('seguimiento-banner');
       if (banner) banner.classList.remove('visible');
       document.querySelectorAll('.card-movil').forEach(c => c.classList.remove('siguiendo'));
-      if (conVoz) hablarWilson("Seguimiento de móvil detenido, socio.");
+      if (conVoz) hablarWilson("Seguimiento de móvil detenido, jefe.");
     }
 
     // Fecha por defecto fijada en huso horario de Tucumán (-03:00)
@@ -976,7 +976,7 @@
         urlVideo.toLowerCase().includes("transmision en vivo") ||
         urlVideo.toLowerCase().includes("transmisión en vivo")
       ) {
-        hablarWilson("El móvil " + nombre + " no tiene cámara directa configurada, socio.");
+        hablarWilson("El móvil " + nombre + " no tiene cámara directa configurada, jefe.");
         return;
       }
 
@@ -1032,7 +1032,7 @@
       iframeVideo.src = ""; iframeVideo.style.display = 'none';
       fallbackBox.style.display = 'none';
       cajaCam.classList.add('oculto');
-      hablarWilson("Cámara cerrada, socio.");
+      hablarWilson("Cámara cerrada, jefe.");
     }
 
     // Fix B12/V14: Beep audible en PC (triangle, ganancia 0.35, duración 0.18s y espera resume())
@@ -2246,12 +2246,12 @@
         enfocarMovil(
           movilDirecto,
           "El " + movilDirecto.nombre + " está " + movilDirecto.estado +
-          " a " + movilDirecto.velocidad + " kilómetros por hora, socio."
+          " a " + movilDirecto.velocidad + " kilómetros por hora, si necesitas algo estoy aqui monitoreando el sistema, jefe."
         );
         return;
       }
 
-      hablarWilson("No encontré ese móvil o comando, socio.");
+      hablarWilson("No encontré ese móvil o comando, jefe.");
     }
 
     cargarDatosInicialesSupabase();
